@@ -133,7 +133,9 @@ if command -v systemctl >/dev/null 2>&1; then
 fi
 # WSL: the terminal is the native Windows Alacritty, configured from the same
 # alacritty.toml by bin/alacritty-windows (only [terminal.shell] differs).
-if grep -qi microsoft /proc/version 2>/dev/null; then
+# Not on minimal machines: Sama's terminal is Herdr desktop since 2026-11-03, and her
+# toolbox removes the Alacritty leftovers.
+if [ "$DOTFILES_PROFILE" != minimal ] && grep -qi microsoft /proc/version 2>/dev/null; then
   link "$DOTFILES/bin/alacritty-windows" "$HOME/.local/bin/alacritty-windows"
   chmod +x "$DOTFILES/bin/alacritty-windows"
   if [ -e "/mnt/c/Program Files/Alacritty/alacritty.exe" ]; then
