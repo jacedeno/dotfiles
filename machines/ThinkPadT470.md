@@ -13,7 +13,7 @@ corporate IT restrictions.
 | OS | Fedora Linux 45 (Workstation Edition) — pre-release install, then cloned from BD-1 on 2026-10-22 |
 | Kernel | 7.3.3-300.fc45.x86_64 |
 | Disk | **WD PC SN730 256 GB NVMe** (`SDBQNTY-256G-1001`) since 2026-11-17, replacing the 512 GB Lenovo/Samsung `LENSE20512GMSP34MEAT2TA` (kept untouched as the fallback) |
-| RAM | **16 GB, one Hynix `HMA82GS6CJR8N-VK`** since 2026-11-17. Its twin was faulty (memtest86+ errors) and was pulled; a second 16 GB DDR4 SO-DIMM brings it back to 32 GB |
+| RAM | **20 GB since 2026-11-30: Hynix `HMA82GS6CJR8N-VK` 16 GB (channel A) + Samsung `M471A5244CB0-CTD` 4 GB (channel B)**, both at 2133 MT/s (the i7-6600U's ceiling). Unequal modules run in flex mode: 8 GB dual-channel, 12 GB single-channel. The Hynix's twin was faulty (memtest86+ errors) and was pulled on 2026-11-17; a second 16 GB DDR4 SO-DIMM brings it back to 32 GB, all dual-channel |
 | GPU | Intel HD Graphics 520 (Skylake-U GT2) **plus an NVIDIA GeForce 940MX** (GM108M, Maxwell, `10de:134d`), Optimus |
 | NVIDIA driver | None since the bench trim (Jose's call), so `nouveau` drives the 940MX; its `PRIVRING`/`TRAP` lines in the journal are expected. Earlier: RPM Fusion `580xx` (the 615+ branch dropped Maxwell) |
 | Storage | One M.2 NVMe, 512 GB: Lenovo OEM `LENSE20512GMSP34MEAT2TA` (firmware 2.8.8341). No second disk; swap is an 8 GB zram device |
@@ -484,3 +484,20 @@ It had also damaged one block of the home image while it was being taken.
   2026-10-22 clone has to be redone by hand.
 - The Keychain stick was found with its partition table and exFAT signature wiped
   after a failed Fedora install attempt; it is being rebuilt as a rescue stick.
+
+## Second SO-DIMM, 4 GB (2026-11-30)
+
+A Samsung `M471A5244CB0-CTD` (4 GB, 1 rank, x16) went into the empty slot, next to
+the surviving 16 GB Hynix. Checked the same day:
+
+- **Detected:** `dmidecode` shows `ChannelA-DIMM0` 16 GB and `ChannelB-DIMM0` 4 GB,
+  both at 2133 MT/s, 1.2 V; the kernel sees 20 GB.
+- **Dual-channel:** confirmed in the memory controller's decode registers
+  (MCHBAR `0xfed10000`, `MAD_INTER_CHANNEL` at `+0x5000` = `0x00004000`, so the small
+  channel is 4 GB). That is flex mode: the first 8 GB are interleaved across both
+  channels, the other 12 GB of the Hynix are single-channel.
+- **Test:** `memtester 12G 1` passed every test, no MCE or EDAC lines in the kernel
+  log. `memtester` cannot choose which module it exercises, so this does not certify
+  the Samsung on its own — a memtest86+ pass from boot is still pending.
+- A bandwidth benchmark (`sysbench memory`, `stress-ng --stream`) read about 12 GB/s,
+  below the 17 GB/s single-channel ceiling, so it proves nothing either way.
