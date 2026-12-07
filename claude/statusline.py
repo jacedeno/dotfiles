@@ -52,7 +52,12 @@ def repo_and_git(cwd):
     if not branch:
         return "", ""
     owner_repo = parse_owner_repo(sh(["git", "config", "--get", "remote.origin.url"], cwd))
-    porcelain = sh(["git", "status", "--porcelain"], cwd)
+    # Not sh(): its strip() would eat the leading space of the first status line.
+    try:
+        porcelain = subprocess.run(["git", "status", "--porcelain"], cwd=cwd,
+                                   capture_output=True, text=True, timeout=1).stdout
+    except Exception:
+        porcelain = ""
     staged = sum(1 for l in porcelain.splitlines() if l[:1] not in (" ", "?", ""))
     dirty = sum(1 for l in porcelain.splitlines() if l[1:2] not in (" ", ""))
     out = f"{MAG}⎇ {branch}{R}"
@@ -215,8 +220,33 @@ plus = cost.get("total_lines_added") or 0
 minus = cost.get("total_lines_removed") or 0
 
 ctx_tok = f"{human(in_ctx)}{DIM}/{human(size)}{R}" if size else human(in_ctx)
+# Claude Code (it sends "version") computes used_percentage against the auto-compact
+# window, not the full context window, so the window size can be derived from it.
+compact_seg = ""
+used_cc = ctx.get("used_percentage")
+if d.get("version") and in_ctx and used_cc:
+    # Prefer the exact value from settings: used_percentage is rounded to an integer,
+    # so deriving the window from it is off by several percent early in a session.
+    compact_win = 0
+    try:
+        with open(os.path.expanduser("~/.claude/settings.json")) as f:
+            st = json.load(f)
+        mid = raw_model.get("id", "") if isinstance(raw_model, dict) else ""
+        v = as_dict(as_dict(st.get("modelSettings")).get(mid)).get("autoCompactWindow")
+        if v is None:
+            v = st.get("autoCompactWindow")
+        if isinstance(v, int) and v > 0:
+            compact_win = v
+    except Exception:
+        pass
+    if not compact_win:
+        compact_win = round(in_ctx * 100 / used_cc)
+    if not size or compact_win < size * 0.98:
+        left = max(0, compact_win - in_ctx)
+        compact_seg = (f"  {DIM}autocompact{R} {c}{human(compact_win)}{R}"
+                       f" {DIM}({human(left)} left){R}")
 time_seg = f"{DIM}⏱ {clock} (api {api}){R}" if has_api else f"{DIM}⏱ {clock}{R}"
-row2 = f"{c}{bar(pct)}{R} {c}{pct}%{R} {DIM}ctx{R} {ctx_tok}  {YLW}${usd:.2f}{R}  {time_seg}"
+row2 = f"{c}{bar(pct)}{R} {c}{pct}%{R} {DIM}ctx{R} {ctx_tok}{compact_seg}  {YLW}${usd:.2f}{R}  {time_seg}"
 if plus or minus:
     row2 += f"  {GRN}+{plus}{R}/{RED}-{minus}{R}"
 
