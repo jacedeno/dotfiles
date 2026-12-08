@@ -248,6 +248,23 @@ the office, on GeekSpot's WiFi, next to the sniffer and the bench units.
 - **On battery nothing changed:** idle and the lid still suspend it, so it has
   to stay plugged in to be reachable.
 
+### Emergency remote desktop (2026-12-07)
+
+Day to day the laptop is reached over SSH. For when a screen is needed, GNOME Remote Desktop
+is on in **Desktop Sharing** mode (mirror of the logged-in session) on `10.0.0.6:3389`, reachable
+only over `wg0`: self-signed cert `CN=t470` in `~/.local/share/gnome-remote-desktop/` (10 years),
+user `cedenoj`, credentials in `homelab-secrets/t470-rdp.env`, firewalld service `rdp` in zone
+`FedoraWorkstation`, `systemctl --user` unit `gnome-remote-desktop` enabled. The client is the
+lab RPi's "T470" icon.
+
+GNOME refuses to share a locked screen, so the Pi first unlocks it through
+`~/.local/bin/rpi-session-gate`, the forced command of its key in `~/.ssh/authorized_keys`
+(`restrict`, `from="192.168.68.74"`, only `status`, `unlock`, `lock`), and locks it again when
+the session ends. While connected, the screen here shows the session. Detail:
+`geeklab-infra/docs/rpi-lab-thin-client.md`. Rotate the password with
+`grdctl rdp set-credentials cedenoj '<new>'` (needs `XDG_RUNTIME_DIR` and the session bus over
+SSH), then update `homelab-secrets/t470-rdp.env` and the Pi's `/etc/t470-rdp.env`.
+
 ### Battery (2026-11-12)
 
 - **Two packs:** BAT0 internal (01AV419, 14.4 of 24.0 Wh, 60 %) and BAT1
