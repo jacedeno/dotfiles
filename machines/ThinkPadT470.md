@@ -518,3 +518,40 @@ the surviving 16 GB Hynix. Checked the same day:
   the Samsung on its own — a memtest86+ pass from boot is still pending.
 - A bandwidth benchmark (`sysbench memory`, `stress-ng --stream`) read about 12 GB/s,
   below the 17 GB/s single-channel ceiling, so it proves nothing either way.
+
+## App cleanup and app grid, as on C2-B5 (2026-12-08)
+
+Applied C2-B5's 2026-12-03 cleanup here
+(`geeklab-infra/docs/c2b5-apps-and-grid-2026-12-03.md`): remove what was removed
+there, and sort the app grid into the same two pages.
+
+- **Evidence first:** none of the apps below had a launch in GNOME's record (oldest
+  entry 2026-11-18), a config or data directory, or a line in the shell history.
+- **Removed, 28 packages, 89 MiB** (`dnf remove --no-autoremove`, nothing else
+  dragged along): `htop`, `nvtop`, `timeshift` (never configured; snapper does the
+  snapshots), `gnome-calendar`, `gnome-clocks`, `gnome-characters`, `yelp`,
+  `snapshot`, `rpi-imager`, VLC (15 packages), and from C2-B5's 2026-11-05 debloat
+  `gnome-connections`, `rygel`, `gnome-user-share` and `plocate`.
+- **Flatpak:** Discord (system), then the three runtimes it left unused
+  (`org.freedesktop.Platform` 26.08, its Locale and `codecs-extra`).
+- **Not installed here, so nothing to do:** Boxes, glmark2, KDiskMark, Phoronix,
+  Orca IDE, guvcview, Weasis, the Copilot app window.
+- **Kept, unlike C2-B5:** the `mediawriter` RPM. C2-B5 keeps the Flatpak and removed
+  the RPM; here the Flatpak went on 2026-11-10 and the RPM is the only copy.
+- **Dock:** Discord and VLC taken off. Now Chrome, Files, Herdr, Open WebUI, Text
+  Editor, WhatsApp Web, Thunderbird, Microsoft Teams, Zoom, ONLYOFFICE, Settings,
+  Calculator.
+
+| Page | Contents, in order |
+| :--- | :--- |
+| 1 — system and general utilities | btop, System Monitor, Disks, Disk Usage Analyzer, Logs, Extensions, Extension Manager, Tweaks, Fedora Media Writer, Document Scanner, Image Viewer, Document Viewer, Video Player (Showtime), Audio Player (Decibels), Fonts, Telegram |
+| 2 — PCB and code | KiCad, folder **KiCad Tools** (Schematic Editor, PCB Editor, Gerber Viewer, PCB Calculator, Image Converter), FreeCAD, LibreCAD, OpenSCAD, Wireshark, Alacritty, Kimi Code |
+
+- C2-B5's order is kept; the apps only this laptop has (Tweaks, Telegram, FreeCAD,
+  LibreCAD, OpenSCAD, Wireshark, Kimi Code) were placed by purpose.
+- **Folders:** `folder-children` is `['KiCad']`; Fedora's *System* and *Utilities*
+  and the empty *YaST* and *Pardus* are gone from it, their apps are on page 1.
+- **Hidden:** OpenCASCADE Draw, with a `NoDisplay=true` copy of its launcher in
+  `~/.local/share/applications/opencascade-draw.desktop` (KiCad requires the package).
+- Checked afterwards: 40 visible apps, 12 in the dock, 28 in the grid, every grid
+  app has a place and no placed id is stale.
