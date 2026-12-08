@@ -274,6 +274,11 @@ SSH), then update `homelab-secrets/t470-rdp.env` and the Pi's `/etc/t470-rdp.env
   Settings → Power → *Preserve Battery Health*). UPower keeps it in
   `/var/lib/upower/charging-threshold-status` and re-applies it at boot. No TLP:
   it would fight `tuned`. Turn it off the night before a day away from AC.
+- **2026-12-08: limit OFF** on both packs, so they reach 100 % before Jose takes the
+  laptop to the annual meeting (`EnableChargeThreshold false` through UPower; thresholds
+  now 0–100, saved as `0` in the status file, so it survives a reboot). **Turn it back on
+  when the laptop is back on the office AC**: GNOME Settings → Power → *Preserve Battery
+  Health*, or `EnableChargeThreshold true` on `battery_BAT0` and `battery_BAT1`.
 - **Unplugged → profile `balanced` and 50 % brightness; plugged → back to
   what it was** (normally `performance`, 100 %). User unit
   `power-source-mode.service` running `~/.local/bin/power-source-mode`, a
