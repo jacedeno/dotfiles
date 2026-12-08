@@ -20,9 +20,9 @@ corporate IT restrictions.
 | Login user | `cedenoj` |
 | zsh | 5.9 |
 | Oh My Posh | 29.6.1 |
-| herdr | 0.8.0 |
+| herdr | 0.9.5 |
 | Claude Code | 2.1.222 |
-| Antigravity CLI (`agy`) | 1.1.10 |
+| Antigravity CLI (`agy`) | 1.5.26 (2026-12-08) |
 
 ### Storage (measured 2026-11-10)
 
@@ -555,3 +555,30 @@ there, and sort the app grid into the same two pages.
   `~/.local/share/applications/opencascade-draw.desktop` (KiCad requires the package).
 - Checked afterwards: 40 visible apps, 12 in the dock, 28 in the grid, every grid
   app has a place and no placed id is stale.
+
+## Antigravity CLI (`agy`) and its skills (2026-12-08)
+
+Checked whether `agy` was set up like on GeekForge and C2-B5, with `agy-yolo` and the
+same skills as Claude Code.
+
+| Found | Fix |
+| :--- | :--- |
+| `agy` 1.1.10 (2026-08), never signed in: no `~/.gemini` at all | `agy update` to 1.5.26; the old binary stays as `~/.local/bin/agy.*.old` until `clean` |
+| `agy-yolo` alias and `AGY_CLI_AUTO_COMPACT_OVERRIDE` in `zsh/.zshrc` | Nothing: both load, and 1.5.26 still has `--dangerously-skip-permissions` |
+| herdr integrations for `claude` and `antigravity-cli` both "not installed", though this file said they were (2026-08-04). `herdr-update` only reinstalls a hook whose file exists, so once deleted they never came back | `herdr integration install antigravity-cli` and `claude`; both `current` (v11, v4) |
+| No `agy` status line | `~/.gemini/antigravity-cli/settings.json` with `statusLine` → `~/.claude/statusline/statusline.py`, what `install.sh` writes when that folder exists |
+| `claude-code-skills` 18 commits behind | `git pull --ff-only`; `geeklab-housekeeping`, `howto-email` and `remote-support` linked into `~/.claude/skills` as `install.sh` does |
+
+- **Where `agy` finds skills:** `~/.agents/skills` on its own since 1.5.16 (the 33
+  marketplace skills, shared with Claude Code), plus `~/.gemini/config/skills`, which
+  wins on a name clash. The custom skills of `claude-code-skills` live only in that
+  repo, so each is symlinked into `~/.gemini/config/skills` too (13). 46 in all, no name
+  clash, each with a `SKILL.md` whose `name` matches its folder.
+- **Left out of `agy`:** `reverse-engineer-anything` (its MCP server is registered for
+  Claude Code only), `heygen-skills` (HeyGen's MCP is a Claude plugin) and `synced`
+  (claude.ai's own).
+- `~/.gemini/config` is the folder the Antigravity desktop app shares with `agy`, so if
+  it comes back the skills are already there. It was removed on 2026-11-10 (Jose's
+  call) and is still not installed.
+- **Pending:** the Google sign-in. `agy` asks for it on first start (URL + pasted
+  code); skills show in `/skills` after that.
