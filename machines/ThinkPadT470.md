@@ -582,3 +582,13 @@ same skills as Claude Code.
   call) and is still not installed.
 - **Pending:** the Google sign-in. `agy` asks for it on first start (URL + pasted
   code); skills show in `/skills` after that.
+
+## C2-B5 launcher, for emergencies (2026-12-08)
+
+A **C2-B5** launcher, last in the dock and in the app grid, opens C2-B5's desktop full screen
+over RDP, the same way the lab RPi's icon does: wakes it, unlocks it over `ssh c2b5`, connects
+with `sdl-freerdp` (package `freerdp` added for it; Ctrl+Alt+D disconnects) and locks it again
+afterwards. It needs the `GeekLab` VPN on, and someone logged in at C2-B5: after a reboot it
+says so instead of connecting. Files: `/usr/local/bin/c2b5-connect`, `/etc/c2b5-rdp.env`,
+`~/.local/share/applications/c2b5-connect.desktop`, `~/.config/freerdp/sdl-freerdp.json`.
+Detail: `geeklab-infra/docs/c2b5-remote-desktop.md`, "T470 launcher".
