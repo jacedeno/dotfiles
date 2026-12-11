@@ -173,12 +173,15 @@ Apps Menu, Places Menu and Background Logo ship with Fedora.
   `synced`), as on the T470.
 - `agy` status line: `~/.gemini/antigravity-cli/settings.json` → `~/.claude/statusline/statusline.py`.
 - **REA** (reverse engineering), installed from source like C2-B5: `~/repos/rea`, `rea-update`
-  (nvm v0.40.3 → Node 24, build, JADX 0.8.0 verified, Ghidra 12.1.4, skill
+  (nvm v0.40.3 → Node 24, build, JADX 0.8.0 verified, Ghidra 12.2 (REA now requires >= 12.2; 12.1.4 failed `doctor` and was removed), skill
   `reverse-engineer-anything` v63), MCP `rea` registered for Claude Code as `~/.local/bin/rea mcp`
   and connected. `java-25-openjdk-devel` added for `javac`. Packet captures would need
   `wireshark-cli`, which C2-B5 does not have either. `claude-code-skills/install.sh` skipped REA
   on the first run because nvm was missing (`~/.zshrc.local` already loads it once present).
   GeekForge is different: no clone, its MCP is the npm package `rea-agents@6.7.0` via `npx`.
+- **`claude-mm`**: Claude Code on **MiniMax-M4** (`claude-code-skills/bin/claude-mm`, key in
+  `~/.secrets/minimax.env`), Jose's alternative for long REA sessions. Verified 2026-12-10: it
+  opened `/usr/bin/true` and listed 148 procedures through REA + Ghidra 12.2.
 - herdr integrations `claude` (v11) and `antigravity-cli` (v4) installed, both `current`.
 
 ## Repos
