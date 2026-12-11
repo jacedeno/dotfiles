@@ -1,0 +1,181 @@
+# BD-1 — Jose's laptop, Fedora 45 + Windows 11
+
+A Lenovo IdeaPad Slim 5 Ultra 14ILL11 bought on 2026-11-28 to replace the old BD-1 (a Dell
+G16, sold 2026-11-20). It arrived on 2026-12-10 and was built the same day as a **mimic of
+C2-B5**: same packages, Flatpaks, GNOME layout, dock, extensions, dotfiles and repos, minus
+what only makes sense on C2-B5's desk. The plan and Jose's decisions behind it are in
+`geeklab-infra/docs/bd1-ideapad-setup-plan.md`; remote access is in
+`geeklab-infra/docs/bd1-remote-access.md`.
+
+## Hardware
+
+| | |
+| :--- | :--- |
+| Model | IdeaPad Slim 5 Ultra 14ILL11, machine type **83VX**, serial `PW0SQBTW` |
+| CPU / RAM | Intel Core Ultra 7 256V (Lunar Lake), **16 GB soldered** (not upgradable) |
+| GPU | Intel Arc (Core Ultra 200V). VA-API through `intel-media-driver` (iHD), checked with `vainfo` |
+| Wi-Fi | **MediaTek MT7925** (Wi-Fi 7, 2x2), interface `wlp2s0`, hardware MAC `9c:7c:1e:a2:a7:c1` |
+| Battery | `L25N4PF4`, 65 Wh design; 1 cycle and full capacity on arrival |
+| BIOS | `UMCN26WW` (2026-09-10). Lenovo Vantage found nothing newer on 2026-12-10 |
+| Ports | 3x USB-C only, no Ethernet, no card reader |
+| Kernel | 7.2.11-300.fc45 at install |
+
+### Disks
+
+| Slot | Drive | Link | OS |
+| :--- | :--- | :--- | :--- |
+| 2242, PCIe 4.0 x4 | **SK hynix PVC10 512 GB** (`HFS512GEM4X182N`), ex-factory drive of Samuel's Legion; Jose cleared its wipe on 2026-12-10 ("Sam no necesita nada de allí") | x4 | **Fedora 45 (main)** |
+| 2280, PCIe 4.0 x2, on a 2242→2280 extender | **UMIS RPJTJ256MMQ1MDY 256 GB**, the factory drive | x2 | Windows 11 Home 25H2 |
+
+Each OS has its own EFI partition on its own disk. Fedora's disk boots first; Windows is F12.
+
+**The `nvmeX` names move between boots.** At install the SK hynix was `nvme0`; after a reboot
+the UMIS was. Always name a disk by model or UUID (`lsblk -o NAME,MODEL`), never by `nvmeX`.
+
+Wear on 2026-12-10: SK hynix 1 % used, 374 power-on hours; UMIS 0 %, 14 hours. No media errors.
+
+## Disk encryption: LUKS unlocked by the TPM
+
+Fedora's root (`/` and `/home`, btrfs) is LUKS2 on the SK hynix's third partition, UUID
+`2ccb9638-c086-4aae-ade7-910e55dc932f`. Decision 6a in the setup plan.
+
+| Keyslot | What | Where |
+| :--- | :--- | :--- |
+| 1 | Long passphrase | `homelab-secrets/bd1-fedora-luks.env` |
+| 2 | `systemd-cryptenroll` recovery key | same file |
+| 3 | TPM2, bound to **PCR 7** (Secure Boot state) | the laptop |
+
+- The installer was given a short temporary passphrase; the long one and the recovery key were
+  added over SSH, the TPM enrolled, and the temporary slot removed. Testing a passphrase needs
+  `--disable-external-tokens --key-slot N`, otherwise `cryptsetup` unlocks through the TPM token
+  and every passphrase looks valid.
+- `/etc/crypttab` carries `tpm2-device=auto`; `/etc/dracut.conf.d/tpm2.conf` adds `tpm2-tss` to
+  the initramfs. A reboot unlocks in about 0.4 s with nobody at the keyboard.
+- **A BIOS update or a Secure Boot change alters PCR 7**, and the next boot asks for the
+  passphrase. Type it once, then re-enroll:
+  `sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-uuid/2ccb9638-c086-4aae-ade7-910e55dc932f`.
+- Windows' `C:` is BitLocker (TPM + numerical password). Its recovery key is in
+  `homelab-secrets/bd1-windows-bitlocker.env`.
+
+## BIOS
+
+- **Secure Boot stays on.** This build ships Secured-core style: the db trusted only
+  Microsoft's Windows CA, so the Fedora USB was refused until **Security → "Allow Microsoft 3rd
+  Party UEFI CA" → Enabled**. BitLocker was suspended for 3 reboots before that change so
+  Windows would not ask for its recovery key.
+- **Absolute Persistence** is left as shipped (Enabled, Not Activated). Its "Permanently
+  Disabled" option cannot be undone.
+- Fn lock: Fn+Esc. The F-row defaults to the media functions.
+
+## Network
+
+- Wi-Fi only, NetworkManager profile `SanSam` at home. **`cloned-mac-address=permanent`** on
+  that profile: Fedora's default MAC randomization had it on `16:eb:ae:…`, which no DHCP
+  reservation can follow.
+- DHCP reservation **`192.168.68.64` "Geek - BD-1"** on the hardware MAC. Windows uses the same
+  MAC, so it lands on `.64` too.
+- **WireGuard** profile `GeekLab`: peer "BD-1" `10.0.0.15` on CT 104 (not isolated), split
+  tunnel `10.0.0.0/24, 192.168.68.0/24, 192.168.30.0/24`, MTU 1380, keepalive 25. The private key
+  was generated on BD-1 (`/etc/wireguard/GeekLab.key`, root 0600) and lives in the profile.
+  - `connection.autoconnect no`. Instead **`/etc/NetworkManager/dispatcher.d/50-geeklab-home`**
+    brings it up whenever another interface has a default route and no `192.168.68.x`
+    address, and down when one does (decision 4b: home LAN = no tunnel, anywhere else = tunnel).
+    On the house LAN the tunnel's `192.168.68.0/24` route would otherwise hairpin house
+    traffic. Logs: `journalctl -t geeklab-home`.
+  - **`geeklab-reresolve.timer`** (every 2 min) re-sets the endpoint from
+    `vpn.geekendzone.net` when the handshake is older than 135 s, so the tunnel follows a change
+    of the house WAN.
+  - Handshake verified from the house on 2026-12-10. **The away-from-home switch (phone
+    hotspot) is still untested.**
+- firewalld: default `FedoraWorkstation` zone (`ssh`, `samba-client`, `dhcpv6-client`, plus
+  Fedora's high-port range). `GeekLab` is in the same zone. C2-B5's `rdp` service was removed.
+
+## Remote access
+
+- `sshd` enabled. `~/.ssh/authorized_keys` holds GeekForge's and C2-B5's keys.
+- BD-1 has **its own key**, `geekendzone@BD-1` (decision 1a), authorized on GitHub, Forgejo
+  and GeekForge.
+- **`sudo` needs no password** (`/etc/sudoers.d/geekendzone-nopasswd`), as on C2-B5.
+- Windows: OpenSSH Server, `josea` with GeekForge's key in `administrators_authorized_keys`,
+  network profile Private. **Jose keeps it on** so the laptop can be driven over SSH in either
+  OS. From GeekForge: `ssh bd1` (Fedora) and `ssh bd1-win` (Windows), with separate host-key
+  aliases because both answer on `.64`.
+
+## herdr
+
+- TUI `herdr` 0.9.5 and the desktop app **Herdr** (`herdr-app`, core `herdr-core`/`hc` 0.1.23)
+  were copied from C2-B5 with their config, plugins and theme: `install.sh` links
+  `herdr-update` and `herdr-app-config` but does not download either binary.
+- **GeekForge is saved as machine `geekforge` in both.** The two lists are separate: the TUI's
+  is `herdr machine`, the app's is `herdr-core machine` (`hc machine ls`). The app only shows
+  the latter. Same `hc` version on both ends, so `machine add` needed no `--install`.
+
+## Desktop: what differs from C2-B5
+
+The replica (`jacedeno/fedora-workstation-replica`, capture `b626e56` of 2026-12-10) was
+restored with `scripts/restore.sh`. Then:
+
+**Removed, because C2-B5 does not have them** (231 packages in two passes). Fedora's default
+apps (LibreOffice, Firefox, Boxes, Calendar, Clocks, Characters, Contacts, Maps, Weather,
+Connections, Tour, Help, Camera, Ptyxis, Calculator, parental controls, Rygel), the RPM
+Media Writer (C2-B5 uses the Flatpak), installer and live-image leftovers (Anaconda,
+Cockpit), VM guest tools (open-vm-tools, qemu-guest-agent, spice-vdagent, VirtualBox
+additions), `tmux`, `gnome-user-share` and its `httpd`, `rocm-smi`, Stratis. Before each
+removal every package that would be dragged along **and that C2-B5 has** was marked
+user-installed (`dnf mark user -y`), so QEMU/KVM/libvirt, `openssl`, Java and the rest stayed.
+
+**Not replicated, C2-B5's desk only** (setup plan, "Do not replicate"): user units
+`jam-desktop`, `litra-autotoggle`, `logi-control`, `whisper-server`; scripts `bt-speaker-*`
+and `rpi-session-gate`; the `rdp` firewall service; `mesa-va-drivers-freeworld` (swapped back
+to `mesa-va-drivers`, the Intel iGPU uses `intel-media-driver`). `dictate` is still in
+`~/.local/bin` but has no whisper server behind it yet.
+
+**Deliberately different from C2-B5** (do not "re-mimic"):
+
+| Setting | BD-1 | Why |
+| :--- | :--- | :--- |
+| Touchpad secondary click | **Corner** (`click-method 'areas'`) | Jose's choice 2026-12-10: the bottom-right corner right-clicks, as in Windows. C2-B5 has `fingers` |
+| Screenshot | `show-screenshot-ui` = `Print` **and** `<Shift><Super>s` | The **prt sc** key alone sends `Super+Shift+S` (a firmware macro for Windows' Snipping Tool); only Fn+prt sc sends `Print`. Binding both makes the key work alone |
+| Idle suspend | Never on AC; 15 min on battery | Decision 5b. Lid close = suspend (logind default) |
+
+**Keyboard backlight:** Fn+Space cycles it (off, low, high) in firmware; Linux sees
+`platform::kbd_backlight` (0–2) but receives no key event.
+
+**GNOME extensions** Tiling Shell, Dash to Dock and Clipboard Indicator came from
+extensions.gnome.org (`gnome-extensions install`, shell 51); they load after the next login.
+Apps Menu, Places Menu and Background Logo ship with Fedora.
+
+### Restore traps found on this build
+
+- **Flatpaks over SSH fail** with `Flatpak system operation … not allowed for user` (polkit).
+  Install them with `sudo flatpak install --system`. The `fedora` OCI remote (Thunderbird,
+  Media Writer) also needs a D-Bus session for root: `sudo dbus-run-session -- flatpak install …`.
+- **A capture over SSH with nobody logged in on C2-B5** writes an empty
+  `extensions-enabled.txt` ("Failed to connect to GNOME Shell") and drops the firewalld lists.
+  Those files were restored from the previous capture before committing.
+- **C2-B5's `ssh-config` names `~/.ssh/id_ed25519_github`.** On BD-1 that file is a symlink to
+  `id_ed25519`, so the shared config needs no fork.
+- `restore.sh` does not change the login shell: `sudo usermod -s /usr/bin/zsh geekendzone`.
+  The groups `docker`, `dialout` and `video` were added to match C2-B5.
+
+## Repos
+
+`~/repos/repo-manifest.tsv` lists C2-B5's 35 clones (name, branch, remote with any userinfo
+stripped). `~/.local/bin/clone-c2b5-repos` clones what is missing; 33 are present and all fetch.
+
+- `logi-control` has no remote (C2-B5-only hardware tool) and is skipped.
+- `dark-factory-lab` and `vultr-agent-rush` no longer exist on GitHub; they were cloned from
+  Forgejo. C2-B5's clones still point at the dead GitHub remotes.
+- `thetaforge` exists only as C2-B5's local clone; not copied.
+- `band-factory` uses Forgejo's SSH remote (C2-B5's HTTPS remote carried a token).
+- `gh` is logged in (keyring, `git_protocol ssh`, scope `admin:public_key` added).
+
+## Still open (2026-12-10)
+
+- Jose's sign-ins: Chrome with sync (brings the Chrome app windows, WhatsApp included) and the
+  Claude extension, Claude Code (`claude`, full claude.ai login), Claude Desktop, Thunderbird,
+  Telegram, Zoom, VS Code, `rclone config` for OneDrive.
+- BD-1's Chrome as a second Claude in Chrome browser (decision 3b).
+- The hotspot test of the WireGuard dispatcher.
+- Windows cleanup, in a later session.
+- Battery charge limit: `ideapad_laptop` exposes `conservation_mode` (0 now). Jose's call.
