@@ -158,6 +158,22 @@ Apps Menu, Places Menu and Background Logo ship with Fedora.
 - `restore.sh` does not change the login shell: `sudo usermod -s /usr/bin/zsh geekendzone`.
   The groups `docker`, `dialout` and `video` were added to match C2-B5.
 
+## Agents: Claude Code and Antigravity CLI
+
+- `claude` 2.1.345 (native installer, `~/.local/bin`); sign-in pending.
+- **`agy` 1.5.28** from the official installer (`curl -fsSL https://antigravity.google/cli/install.sh | bash`);
+  `agy-yolo` is the dotfiles alias (`--dangerously-skip-permissions`). Google sign-in pending:
+  `agy` asks for it on first start.
+- **Skills, same as GeekForge:** `claude-code-skills/install.sh` installs only 18 marketplace
+  skills; GeekForge has 33, so the other 15 were added from its `~/.agents/.skill-lock.json`
+  sources (the rest of `obra/superpowers`, `doc-coauthoring` from `anthropics/skills`,
+  `find-skills` from `vercel-labs/skills`, `archify` from `tt-a1i/archify`). `~/.claude/skills`
+  has 46 (33 + 13 custom). `agy` reads `~/.agents/skills` itself; the 13 custom skills are
+  symlinked into `~/.gemini/config/skills` (not `reverse-engineer-anything`, `heygen-skills`,
+  `synced`), as on the T470.
+- `agy` status line: `~/.gemini/antigravity-cli/settings.json` → `~/.claude/statusline/statusline.py`.
+- herdr integrations `claude` (v11) and `antigravity-cli` (v4) installed, both `current`.
+
 ## Repos
 
 `~/repos/repo-manifest.tsv` lists C2-B5's 35 clones (name, branch, remote with any userinfo
