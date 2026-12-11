@@ -178,7 +178,7 @@ Apps Menu, Places Menu and Background Logo ship with Fedora.
   and connected. `java-25-openjdk-devel` added for `javac`. Packet captures would need
   `wireshark-cli`, which C2-B5 does not have either. `claude-code-skills/install.sh` skipped REA
   on the first run because nvm was missing (`~/.zshrc.local` already loads it once present).
-  GeekForge is different: no clone, its MCP is the npm package `rea-agents@6.7.0` via `npx`.
+  GeekForge moved to the same from-source REA on 2026-12-10 (it was the npm `rea-agents@6.7.0`).
 - **`claude-mm`**: Claude Code on **MiniMax-M4** (`claude-code-skills/bin/claude-mm`, key in
   `~/.secrets/minimax.env`), Jose's alternative for long REA sessions. Verified 2026-12-10: it
   opened `/usr/bin/true` and listed 148 procedures through REA + Ghidra 12.2.
