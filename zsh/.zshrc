@@ -277,6 +277,9 @@ alias gd="git diff"
 export AGY_CLI_AUTO_COMPACT_OVERRIDE="40%"
 alias agy-yolo='agy --dangerously-skip-permissions'
 
+# --- Claude Code -----------------------------------------------------------------
+alias claude-yolo='claude --dangerously-skip-permissions'
+
 # --- Aliases: quick config edit --------------------------------------------------
 alias zconf='${EDITOR:-nano} ~/.zshrc'
 alias zreload='source ~/.zshrc'
