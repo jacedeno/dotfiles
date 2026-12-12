@@ -225,6 +225,9 @@ from Fedora with `sudo efibootmgr -n 0001 && sudo systemctl reboot` (Windows Boo
   call:** in the US it cannot be uninstalled without a hack that Windows Update undoes and that
   can break WebView2. Its shortcuts and startup entry are gone and machine policy turns off
   its background mode, startup boost and default-browser prompt.
+  **Chrome is the default** for http/https, `.html` and `.pdf` (set by Jose in Settings).
+  Windows 11 25H2 records it under `UserChoiceLatest`; the old `UserChoice` key still says
+  Edge, so read the new one when checking.
 - BitLocker had been left suspended since the BIOS change; protection re-enabled with
   `Resume-BitLocker -MountPoint C:` on 2026-12-12 (`manage-bde -protectors -enable` alone left it Off).
 - Disk cleanup freed 21 GB (temp, update cache, `DISM /StartComponentCleanup /ResetBase`,
