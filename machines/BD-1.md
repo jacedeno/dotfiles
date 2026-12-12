@@ -243,7 +243,9 @@ from Fedora with `sudo efibootmgr -n 0001 && sudo systemctl reboot` (Windows Boo
   `claude-code-skills`, `geeklab-infra`, `second-brain`), `claude-code-skills/install.sh` +
   `install-settings.sh`, the same 33 marketplace skills as GeekForge (46 in `~/.claude/skills`),
   the custom ones linked into `~/.gemini/config/skills`, herdr's `claude` and `antigravity-cli`
-  integrations, and REA from source (nvm, OpenJDK 25, Ghidra 12.2, JADX 0.8.0, skill v63, MCP
+  integrations, `gh` (GitHub's apt repo), ripgrep, fd, bat (`fd`/`bat` linked in `~/.local/bin`
+  over Debian's `fdfind`/`batcat`), btop, htop, eza, zoxide, vim, rsync, ncdu, dig, whois, nmap,
+  and REA from source (nvm, OpenJDK 25, Ghidra 12.2, JADX 0.8.0, skill v63, MCP
   `rea` registered). Its own key **`geekendzone@BD-1-wsl`**,
   authorized on Forgejo and GeekForge. GitHub repos were cloned from their Forgejo mirrors
   (`git@192.168.68.89`, since `git.geekendzone.net` has no SSH from inside the house) and
