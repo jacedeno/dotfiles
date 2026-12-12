@@ -1,0 +1,43 @@
+#!/bin/bash
+# BD-1: GeekLab WireGuard down on the house LAN, up everywhere else (decision 4b,
+# 2026-12-10). "House LAN" = any non-GeekLab interface holding a 192.168.68.x address.
+#
+# Same behaviour as BD-1's Windows side (2026-12-12):
+#   - On the house LAN: down, on any network event.
+#   - Away: up only when a network connection comes up (ACTION=up), and only once that
+#     network really reaches the internet (NetworkManager connectivity "full"), waiting
+#     up to 4 min so a hotel/airport login page can be passed first. With no internet it
+#     leaves the tunnel alone.
+#   - Turned off by hand away from home, it stays off until the next network change:
+#     DHCP renewals and connectivity changes never bring it back up.
+# The wait runs detached (systemd-run), so it never holds up NetworkManager's dispatcher.
+# Logs: journalctl -t geeklab-home
+IFACE=$1; ACTION=$2
+HOME_NET=${GEEKLAB_HOME_NET:-192.168.68.}
+
+at_home() { ip -4 -o addr show | grep -v ' GeekLab ' | grep -q "inet ${HOME_NET}"; }
+tunnel_up() { nmcli -t -f NAME con show --active | grep -qx GeekLab; }
+
+if [ "$IFACE" = --wait-and-up ]; then
+  for _ in $(seq 24); do                       # 24 x 10 s = 4 min
+    at_home && exit 0
+    tunnel_up && exit 0
+    if [ "$(nmcli networking connectivity check)" = full ]; then
+      nmcli con up GeekLab >/dev/null && logger -t geeklab-home "away, internet ok: GeekLab up"
+      exit 0
+    fi
+    sleep 10
+  done
+  logger -t geeklab-home "away: no internet after 4 min, GeekLab left off"
+  exit 0
+fi
+
+[ "$IFACE" = GeekLab ] && exit 0
+case "$ACTION" in up|down|dhcp4-change|connectivity-change) ;; *) exit 0;; esac
+
+if at_home; then
+  tunnel_up && { nmcli con down GeekLab >/dev/null; logger -t geeklab-home "house LAN: GeekLab down"; }
+elif [ "$ACTION" = up ] && ip route show default | grep -q . && ! tunnel_up; then
+  systemd-run --quiet --no-block --collect --unit="geeklab-home-wait-$$" "$0" --wait-and-up
+fi
+exit 0

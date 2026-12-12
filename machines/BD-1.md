@@ -78,15 +78,22 @@ Fedora's root (`/` and `/home`, btrfs) is LUKS2 on the SK hynix's third partitio
   tunnel `10.0.0.0/24, 192.168.68.0/24, 192.168.30.0/24`, MTU 1380, keepalive 25. The private key
   was generated on BD-1 (`/etc/wireguard/GeekLab.key`, root 0600) and lives in the profile.
   - `connection.autoconnect no`. Instead **`/etc/NetworkManager/dispatcher.d/50-geeklab-home`**
-    brings it up whenever another interface has a default route and no `192.168.68.x`
-    address, and down when one does (decision 4b: home LAN = no tunnel, anywhere else = tunnel).
-    On the house LAN the tunnel's `192.168.68.0/24` route would otherwise hairpin house
-    traffic. Logs: `journalctl -t geeklab-home`.
+    (tracked in `machines/bd1/`) takes it down whenever another interface holds a
+    `192.168.68.x` address (decision 4b: home LAN = no tunnel, anywhere else = tunnel; on the
+    house LAN the tunnel's `192.168.68.0/24` route would hairpin house traffic). Away, since
+    2026-12-12 it behaves like the Windows side: it brings the tunnel up only when a connection
+    comes up (`up`, not DHCP renewals or connectivity changes), and only once NetworkManager
+    reports full connectivity, waiting up to 4 min (detached through `systemd-run`) so a
+    captive portal can be passed first. Turned off by hand away from home, it stays off until
+    the next network change. Logs: `journalctl -t geeklab-home`. The previous version is in
+    `/etc/NetworkManager/50-geeklab-home.bak-20261212`.
   - **`geeklab-reresolve.timer`** (every 2 min) re-sets the endpoint from
     `vpn.geekendzone.net` when the handshake is older than 135 s, so the tunnel follows a change
     of the house WAN.
   - Handshake verified from the house on 2026-12-10. **The away-from-home switch (phone
-    hotspot) is still untested.**
+    hotspot) is still untested, on both OSes.**
+  - The same private key serves Windows (`homelab-secrets/bd1-wireguard.conf`): one OS runs at
+    a time, so the peer is never used twice at once.
 - firewalld: default `FedoraWorkstation` zone (`ssh`, `samba-client`, `dhcpv6-client`, plus
   Fedora's high-port range). `GeekLab` is in the same zone. C2-B5's `rdp` service was removed.
 
@@ -100,8 +107,8 @@ Fedora's root (`/` and `/home`, btrfs) is LUKS2 on the SK hynix's third partitio
   desktop full screen (FreeRDP; Ctrl+Alt+D disconnects), unlocking and relocking it through
   restricted keys `~/.ssh/{c2b5,t470}_unlock`. Detail: `geeklab-infra/docs/c2b5-remote-desktop.md`,
   section "BD-1 launchers".
-- Windows: OpenSSH Server, `josea` with GeekForge's key in `administrators_authorized_keys`,
-  network profile Private. **Jose keeps it on** so the laptop can be driven over SSH in either
+- Windows: OpenSSH Server (its default shell is **cmd**, not PowerShell), `josea` with
+  GeekForge's key in `administrators_authorized_keys`, network profile Private. **Jose keeps it on** so the laptop can be driven over SSH in either
   OS. From GeekForge: `ssh bd1` (Fedora) and `ssh bd1-win` (Windows), with separate host-key
   aliases because both answer on `.64`.
 
@@ -200,6 +207,63 @@ stripped). `~/.local/bin/clone-c2b5-repos` clones what is missing; 33 are presen
 - `band-factory` uses Forgejo's SSH remote (C2-B5's HTTPS remote carried a token).
 - `gh` is logged in (keyring, `git_protocol ssh`, scope `admin:public_key` added).
 
+## Windows 11 (cleaned 2026-12-12)
+
+The factory Windows on the UMIS disk, kept as a working second OS. Reached with F12 at boot, or
+from Fedora with `sudo efibootmgr -n 0001 && sudo systemctl reboot` (Windows Boot Manager is
+`Boot0001`; Fedora stays first in the boot order).
+
+- **Removed:** McAfee + WebAdvisor (McAfee's MCPR tool, two passes with a reboot; Defender is
+  the antivirus now), Microsoft 365, Copilot, Lenovo Now / FlickLift / Smart Connect, PowerShell
+  ISE, and the Store apps (Xbox, Bing News/Weather/Search, Solitaire, Clipchamp, Power Automate,
+  Teams, new Outlook, To Do, Journal, Phone Link, Family, Feedback Hub, Get Help, Mixed
+  Reality, Dropbox OEM), also deprovisioned. Web-link shortcuts posing as apps (Adobe Apps,
+  Lenovo Subscription Marketplace, Lenovo AI Policy) deleted; promoted and silently installed
+  apps off (`ContentDeliveryManager`, `DisableWindowsConsumerFeatures`, no Start
+  recommendations). Start pins set through `ConfigureStartPins`.
+- **Kept:** Chrome, OneDrive, Lenovo Vantage (firmware), Edge. **Edge stays installed, Jose's
+  call:** in the US it cannot be uninstalled without a hack that Windows Update undoes and that
+  can break WebView2. Its shortcuts and startup entry are gone and machine policy turns off
+  its background mode, startup boost and default-browser prompt.
+- BitLocker had been left suspended since the BIOS change; protection re-enabled with
+  `manage-bde -protectors -enable C:` on 2026-12-12.
+- Disk cleanup freed 21 GB (temp, update cache, `DISM /StartComponentCleanup /ResetBase`,
+  oldest restore point). DISM reported error 14098 once; not chased.
+- **Wallpaper:** `GeekendZone wallpapaer spanned.jpg` from C2-B5, in
+  `%USERPROFILE%\Pictures\Wallpapers`, style Fill.
+- **WireGuard for Windows**, tunnel `GeekLab` (same peer as Fedora, config DPAPI-encrypted by
+  the manager service). Scheduled task **"GeekLab VPN auto"** (SYSTEM, on every new network
+  connection and at logon) runs `C:\ProgramData\GeekLab\vpn-auto.ps1` =
+  `machines/bd1/geeklab-vpn-auto.ps1`: the same rules as the Fedora dispatcher. Log
+  `C:\ProgramData\GeekLab\vpn-auto.log`. `ssh bd1-win` now works away from home too, once the
+  tunnel is up (host-key alias `bd1-windows`).
+- **WSL 3.0.5 + Debian 13** (`BD-1-wsl`): user `geekendzone`, passwordless sudo, systemd on,
+  `.wslconfig` caps it at 8 GB with gradual memory reclaim. Inside: the dotfiles (full
+  profile), Node LTS, uv, Claude Code, `agy`, `herdr` 0.9.5, the 4 core repos (`dotfiles`,
+  `claude-code-skills`, `geeklab-infra`, `second-brain`), `claude-code-skills/install.sh` +
+  `install-settings.sh`, the same 33 marketplace skills as GeekForge (46 in `~/.claude/skills`),
+  the custom ones linked into `~/.gemini/config/skills`, herdr's `claude` and `antigravity-cli`
+  integrations, and REA from source (nvm, OpenJDK 25, Ghidra 12.2, JADX 0.8.0, skill v63, MCP
+  `rea` registered). Its own key **`geekendzone@BD-1-wsl`**,
+  authorized on Forgejo and GeekForge. GitHub repos were cloned from their Forgejo mirrors
+  (`git@192.168.68.89`, since `git.geekendzone.net` has no SSH from inside the house) and
+  point `origin` at GitHub.
+- **Herdr desktop** (`%LOCALAPPDATA%\Programs\herdr-app`): `%APPDATA%\herdr-core\config.toml`
+  opens `zsh -l` in Debian; FiraCode Nerd Font Mono 14. **Antigravity desktop**
+  (`Google.Antigravity`) with real copies of the 46 skills in `%USERPROFILE%\.gemini\config\skills`
+  (Windows cannot follow WSL links; re-copy after adding skills).
+- **Traps found doing it:**
+  - **Modern Standby** on battery (3 min idle) cut every SSH session and every long job. Power
+    timeouts were set to never during the setup and restored afterwards
+    (`C:\ProgramData\GeekLab\power-before-setup.txt` keeps the originals: AC 5 min, DC 3 min).
+  - Scheduled tasks default to **"only on AC power"**: on battery they sit in `Queued` forever.
+    Every task here sets `AllowStartIfOnBatteries`.
+  - Starting WSL briefly drops the Wi-Fi (its virtual switch) and once reset the network
+    profile to Public, which blocks SSH. Long WSL steps were run as S4U scheduled tasks
+    writing a log in `C:\Users\josea`, never inside the SSH session.
+  - `winget` fails on the `msstore` source (certificate pinning error `0x8a15005e`): pass
+    `--source winget`.
+
 ## Still open (2026-12-10)
 
 - Jose's sign-ins: Chrome with sync (brings the Chrome app windows, WhatsApp included) and the
@@ -207,5 +271,4 @@ stripped). `~/.local/bin/clone-c2b5-repos` clones what is missing; 33 are presen
   Telegram, Zoom, VS Code, `rclone config` for OneDrive.
 - BD-1's Chrome as a second Claude in Chrome browser (decision 3b).
 - The hotspot test of the WireGuard dispatcher.
-- Windows cleanup, in a later session.
 - Battery charge limit: `ideapad_laptop` exposes `conservation_mode` (0 now). Jose's call.
