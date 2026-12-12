@@ -226,7 +226,7 @@ from Fedora with `sudo efibootmgr -n 0001 && sudo systemctl reboot` (Windows Boo
   can break WebView2. Its shortcuts and startup entry are gone and machine policy turns off
   its background mode, startup boost and default-browser prompt.
 - BitLocker had been left suspended since the BIOS change; protection re-enabled with
-  `manage-bde -protectors -enable C:` on 2026-12-12.
+  `Resume-BitLocker -MountPoint C:` on 2026-12-12 (`manage-bde -protectors -enable` alone left it Off).
 - Disk cleanup freed 21 GB (temp, update cache, `DISM /StartComponentCleanup /ResetBase`,
   oldest restore point). DISM reported error 14098 once; not chased.
 - **Wallpaper:** `GeekendZone wallpapaer spanned.jpg` from C2-B5, in
