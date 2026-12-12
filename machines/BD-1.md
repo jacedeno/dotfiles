@@ -96,6 +96,10 @@ Fedora's root (`/` and `/home`, btrfs) is LUKS2 on the SK hynix's third partitio
 - BD-1 has **its own key**, `geekendzone@BD-1` (decision 1a), authorized on GitHub, Forgejo
   and GeekForge.
 - **`sudo` needs no password** (`/etc/sudoers.d/geekendzone-nopasswd`), as on C2-B5.
+- **Remote desktop launchers (2026-12-11):** **C2-B5** and **T470** in the dock open either
+  desktop full screen (FreeRDP; Ctrl+Alt+D disconnects), unlocking and relocking it through
+  restricted keys `~/.ssh/{c2b5,t470}_unlock`. Detail: `geeklab-infra/docs/c2b5-remote-desktop.md`,
+  section "BD-1 launchers".
 - Windows: OpenSSH Server, `josea` with GeekForge's key in `administrators_authorized_keys`,
   network profile Private. **Jose keeps it on** so the laptop can be driven over SSH in either
   OS. From GeekForge: `ssh bd1` (Fedora) and `ssh bd1-win` (Windows), with separate host-key
