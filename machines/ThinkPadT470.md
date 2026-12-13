@@ -167,7 +167,7 @@ The pre-clone state (dconf dump, RPM and flatpak lists) is kept in
 
 ## The bench laptop at the office (2026-11-02)
 
-BD-1 was sold on 2026-11-20; the T470 took over as the bench machine: it stays on at
+The old BD-1 (a Dell G16) was sold on 2026-11-20 and replaced by a new BD-1 (`BD-1.md`); the T470 took over as the bench machine: it stays on at
 the office, on GeekSpot's WiFi, next to the sniffer and the bench units.
 
 ### WireGuard: `wg0` peer "ThinkPadT470", `10.0.0.6`
@@ -460,7 +460,7 @@ C2-B5 first, while BD-1 was unreachable.
 - **`~/.ssh`:** BD-1's keys (`id_ed25519`, `id_ed25519_github`,
   `id_ed25519_iot-150-root`, `id_ed25519_k3s-master`) and its `config`
   (`github.com` over port 443, `homepage`, `docker`, `geekforge`, `laptop`,
-  `octopi`), plus `t470`. **Wipe them from BD-1 before it is sold.** The
+  `octopi`), plus `t470`. **Wipe them from the old BD-1 before it is sold (sold 2026-11-20).** The
   repos under `~/repos` are cloned over SSH with that GitHub key.
 - **No Clipboard Indicator:** copied from C2-B5 first, but v71 crashes on
   GNOME Shell 51 (`Clutter.get_default_backend is not a function`) and BD-1
