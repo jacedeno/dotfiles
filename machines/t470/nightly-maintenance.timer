@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly update, clean and reboot at 02:00
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+AccuracySec=1min
+# Not persistent: a missed 02:00 (asleep on battery) must not reboot at wake-up.
+Persistent=false
+
+[Install]
+WantedBy=timers.target

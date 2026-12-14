@@ -264,9 +264,13 @@ running**, and Chrome windows may be closed.
   suspended does not fire (and reboot) at wake-up.
 - Autologin (`/etc/gdm/custom.conf`) brings the GNOME session back, so the RDP launcher keeps
   working; `gh` keeps its login because its token is in `~/.config/gh/hosts.yml`.
+- **Versioned in `machines/t470/`** (script, `.service`, `.timer`); `install.sh` symlinks them
+  into `~/.local/bin` and `~/.config/systemd/user` and enables the timer, only on host
+  `ThinkPadT470`.
 - `nightly-maintenance --check` reports what is busy and whether it would reboot.
   Log: `journalctl --user -u nightly-maintenance`. Off: `systemctl --user disable --now
-  nightly-maintenance.timer`.
+  nightly-maintenance.timer` — that also deletes the symlinked unit files, so turn it back on
+  with `./install.sh`, not just `enable`.
 - Same day: Chrome was stuck at 155 because Fedora ships its repo disabled
   (`/usr/share/dnf5/repos.d/google-chrome.repo`, `enabled=0`; the old `/etc/yum.repos.d` file
   survives only as `.rpmsave`). Enabled with `sudo dnf config-manager setopt

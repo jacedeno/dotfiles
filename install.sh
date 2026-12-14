@@ -148,6 +148,16 @@ if [ "$(hostname -s)" = geekforge ] && command -v podman >/dev/null 2>&1; then
   # herdr shells have no systemd --user session; see containers/containers.conf.
   link "$DOTFILES/containers/containers.conf" "$HOME/.config/containers/containers.conf"
 fi
+if [ "$(hostname -s)" = ThinkPadT470 ]; then
+  # Nightly update, clean and reboot at 02:00; see machines/ThinkPadT470.md.
+  link "$DOTFILES/machines/t470/nightly-maintenance" "$HOME/.local/bin/nightly-maintenance"
+  chmod +x "$DOTFILES/machines/t470/nightly-maintenance"
+  for u in nightly-maintenance.service nightly-maintenance.timer; do
+    link "$DOTFILES/machines/t470/$u" "$HOME/.config/systemd/user/$u"
+  done
+  systemctl --user daemon-reload && systemctl --user enable --now nightly-maintenance.timer \
+    || warn "nightly-maintenance.timer not enabled - run: systemctl --user enable --now nightly-maintenance.timer"
+fi
 if [ "$DOTFILES_PROFILE" != minimal ]; then
   link "$DOTFILES/bin/clip2forge" "$HOME/.local/bin/clip2forge"
   chmod +x "$DOTFILES/bin/clip2forge"

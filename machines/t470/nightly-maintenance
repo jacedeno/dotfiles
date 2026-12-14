@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Nightly maintenance for the T470: `update`, then `clean`, then a reboot.
+# Runs as the user unit nightly-maintenance.service (timer: 02:00 daily).
+# Tracked in dotfiles machines/t470/ (with its units), linked by install.sh;
+# documented in machines/ThinkPadT470.md.
+#
+# The reboot is skipped when something is running:
+#   - any foreground program in a terminal (pts) that is not an idle shell
+#     (claude, ssh, vim, a script...), in Alacritty, herdr panes or SSH logins;
+#   - a systemd inhibitor that blocks shutdown.
+# Chrome windows do not count: Chrome is closed gracefully (SIGTERM, which
+# saves the session) before the reboot.
+# Nothing runs on battery: an update/reboot there could drain it mid-upgrade.
+#
+#   nightly-maintenance           full run
+#   nightly-maintenance --check   only report whether the reboot would happen
+set -u
+
+log() { echo "[nightly] $*"; }
+
+on_ac() { [[ "$(cat /sys/class/power_supply/AC/online 2>/dev/null)" == 1 ]]; }
+
+# Foreground terminal programs other than shells and the herdr client.
+busy_processes() {
+  ps -eo pid=,tty=,stat=,comm=,args= | awk -v self=$$ '
+    $2 !~ /^pts\// { next }          # only terminal sessions
+    $3 !~ /\+/     { next }          # only the foreground process group
+    $1 == self     { next }
+    $4 ~ /^(-?zsh|-?bash|-?sh|-?fish|herdr|sudo|ps|awk|nightly-mainten)$/ { next }
+    { print }'
+}
+
+shutdown_blocked() {
+  systemd-inhibit --list --no-legend --no-pager 2>/dev/null \
+    | awk '$NF == "block" && $0 ~ /shutdown/'
+}
+
+check_busy() {
+  local busy blocked
+  busy=$(busy_processes); blocked=$(shutdown_blocked)
+  if [[ -n $busy ]]; then log "busy — terminal programs running:"; echo "$busy"; fi
+  if [[ -n $blocked ]]; then log "busy — shutdown inhibitors:"; echo "$blocked"; fi
+  [[ -n $busy || -n $blocked ]]
+}
+
+close_chrome() {
+  pgrep -u "$USER" -x chrome >/dev/null || return 0
+  log "closing Chrome"
+  pkill -TERM -u "$USER" -x chrome
+  for _ in $(seq 30); do pgrep -u "$USER" -x chrome >/dev/null || return 0; sleep 1; done
+  log "Chrome still running after 30 s — sending SIGKILL"
+  pkill -KILL -u "$USER" -x chrome
+}
+
+if [[ ${1:-} == --check ]]; then
+  if check_busy; then log "would SKIP the reboot"; else log "would reboot"; fi
+  exit 0
+fi
+
+if ! on_ac; then log "on battery — skipping update, clean and reboot"; exit 0; fi
+
+log "update"; zsh -i -c 'update' </dev/null; log "update exit $?"
+log "clean";  zsh -i -c 'clean'  </dev/null; log "clean exit $?"
+
+if check_busy; then log "reboot skipped"; exit 0; fi
+close_chrome
+sleep 2
+if check_busy; then log "reboot skipped"; exit 0; fi
+log "rebooting"
+sudo -n systemctl reboot --check-inhibitors=yes
