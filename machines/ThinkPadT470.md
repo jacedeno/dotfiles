@@ -248,6 +248,30 @@ the office, on GeekSpot's WiFi, next to the sniffer and the bench units.
 - **On battery nothing changed:** idle and the lid still suspend it, so it has
   to stay plugged in to be reachable.
 
+### Nightly update, clean and reboot (2026-12-14)
+
+Every day at **02:00** (America/Chicago) the user timer `nightly-maintenance.timer` runs
+`~/.local/bin/nightly-maintenance`: `update`, then `clean` (the zsh functions, via
+`zsh -i -c`), then `sudo systemctl reboot`. Jose's rule: reboot **unless something is
+running**, and Chrome windows may be closed.
+
+- **Busy = skip the reboot** (update and clean still run): any foreground program in a
+  terminal (`pts`) that is not an idle shell — an open Claude Code session, `ssh`, an editor,
+  a script, in Alacritty, herdr panes or an SSH login — or a systemd inhibitor that blocks
+  shutdown. The skipped night is not retried; the next run is the following 02:00.
+- **Chrome is closed** with SIGTERM (session saved; SIGKILL after 30 s) right before the reboot.
+- **On battery nothing runs.** The timer is not `Persistent`, so a 02:00 missed while
+  suspended does not fire (and reboot) at wake-up.
+- Autologin (`/etc/gdm/custom.conf`) brings the GNOME session back, so the RDP launcher keeps
+  working; `gh` keeps its login because its token is in `~/.config/gh/hosts.yml`.
+- `nightly-maintenance --check` reports what is busy and whether it would reboot.
+  Log: `journalctl --user -u nightly-maintenance`. Off: `systemctl --user disable --now
+  nightly-maintenance.timer`.
+- Same day: Chrome was stuck at 155 because Fedora ships its repo disabled
+  (`/usr/share/dnf5/repos.d/google-chrome.repo`, `enabled=0`; the old `/etc/yum.repos.d` file
+  survives only as `.rpmsave`). Enabled with `sudo dnf config-manager setopt
+  google-chrome.enabled=1`, so `update` now upgrades it (155 → 159).
+
 ### Emergency remote desktop (2026-12-07)
 
 Day to day the laptop is reached over SSH. For when a screen is needed, GNOME Remote Desktop
