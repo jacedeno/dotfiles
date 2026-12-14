@@ -308,6 +308,8 @@ SSH), then update `homelab-secrets/t470-rdp.env` and the Pi's `/etc/t470-rdp.env
   now 0–100, saved as `0` in the status file, so it survives a reboot). **Turn it back on
   when the laptop is back on the office AC**: GNOME Settings → Power → *Preserve Battery
   Health*, or `EnableChargeThreshold true` on `battery_BAT0` and `battery_BAT1`.
+- **2026-12-14: limit back ON** (75–80 %, status file `1`), the laptop back on the office
+  AC. From GeekForge it needs `sudo` on the `busctl call`: polkit refuses it over SSH.
 - **Unplugged → profile `balanced` and 50 % brightness; plugged → back to
   what it was** (normally `performance`, 100 %). User unit
   `power-source-mode.service` running `~/.local/bin/power-source-mode`, a
