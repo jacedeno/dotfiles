@@ -87,6 +87,10 @@ Fedora's root (`/` and `/home`, btrfs) is LUKS2 on the SK hynix's third partitio
     captive portal can be passed first. Turned off by hand away from home, it stays off until
     the next network change. Logs: `journalctl -t geeklab-home`. The previous version is in
     `/etc/NetworkManager/50-geeklab-home.bak-20261212`.
+    **Fix 2026-12-14:** the detached wait never ran, so away from home the tunnel stayed down
+    (SELinux denies systemd executing a `NetworkManager_dispatcher_script_t` file:
+    `203/EXEC`). It now runs as `/bin/bash "$0" --wait-and-up`. Verified at the office: WiFi
+    reconnected with the tunnel down, `GeekLab up` 30 s later. Backup `/root/50-geeklab-home.bak`.
   - **`geeklab-reresolve.timer`** (every 2 min) re-sets the endpoint from
     `vpn.geekendzone.net` when the handshake is older than 135 s, so the tunnel follows a change
     of the house WAN.
