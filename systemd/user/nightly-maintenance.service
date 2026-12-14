@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly update, clean and reboot (skipped while something runs)
+
+[Service]
+Type=oneshot
+# The sleep block keeps idle suspend (C2-B5: 30 min) from cutting update/clean short.
+ExecStart=/usr/bin/systemd-inhibit --what=sleep:idle --mode=block --who=nightly-maintenance --why="nightly update, clean and reboot" %h/.local/bin/nightly-maintenance
+TimeoutStartSec=2h
+Nice=10

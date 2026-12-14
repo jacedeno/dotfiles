@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Nightly maintenance for the T470: `update`, then `clean`, then a reboot.
-# Runs as the user unit nightly-maintenance.service (timer: 02:00 daily).
-# Tracked in dotfiles machines/t470/ (with its units), linked by install.sh;
-# documented in machines/ThinkPadT470.md.
+# Nightly maintenance: `update`, then `clean`, then a reboot.
+# Runs as the user unit nightly-maintenance.service (timer: 02:00 daily), which
+# holds a sleep block lock while it works. Installed by install.sh on the hosts
+# listed there (ThinkPadT470, C2-B5); units in systemd/user/. Documented in
+# machines/ThinkPadT470.md and geeklab-infra docs/c2b5-nightly-maintenance.md.
 #
 # The reboot is skipped when something is running:
 #   - any foreground program in a terminal (pts) that is not an idle shell
@@ -11,6 +12,7 @@
 # Chrome windows do not count: Chrome is closed gracefully (SIGTERM, which
 # saves the session) before the reboot.
 # Nothing runs on battery: an update/reboot there could drain it mid-upgrade.
+# A host with no AC supply (a desktop) counts as on mains.
 #
 #   nightly-maintenance           full run
 #   nightly-maintenance --check   only report whether the reboot would happen
@@ -18,7 +20,10 @@ set -u
 
 log() { echo "[nightly] $*"; }
 
-on_ac() { [[ "$(cat /sys/class/power_supply/AC/online 2>/dev/null)" == 1 ]]; }
+on_ac() {
+  local ac=/sys/class/power_supply/AC/online
+  [[ ! -e $ac ]] || [[ "$(cat "$ac")" == 1 ]]
+}
 
 # Foreground terminal programs other than shells and the herdr client.
 busy_processes() {
