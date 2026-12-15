@@ -151,7 +151,7 @@ to `mesa-va-drivers`, the Intel iGPU uses `intel-media-driver`). `dictate` is st
 | :--- | :--- | :--- |
 | Touchpad secondary click | **Corner** (`click-method 'areas'`) | Jose's choice 2026-12-10: the bottom-right corner right-clicks, as in Windows. C2-B5 has `fingers` |
 | Screenshot | `show-screenshot-ui` = `Print` **and** `<Shift><Super>s` | The **prt sc** key alone sends `Super+Shift+S` (a firmware macro for Windows' Snipping Tool); only Fn+prt sc sends `Print`. Binding both makes the key work alone |
-| Idle suspend | Never on AC; 15 min on battery | Decision 5b. Lid close = suspend (logind default) |
+| Idle suspend | **45 min on AC** (`sleep-inactive-ac-timeout 2700`); 15 min on battery | Decision 5b. Lid close = suspend on battery and on AC (logind default; ignored only when docked to an external monitor). s2idle drains ~0.3 %/h (measured 2026-12-14/15: 81 → 77 % over 14 h), so about 7 % a day lid-closed. Jose kept all of this as is on 2026-12-15 |
 
 **Keyboard backlight:** Fn+Space cycles it (off, low, high) in firmware; Linux sees
 `platform::kbd_backlight` (0–2) but receives no key event.
