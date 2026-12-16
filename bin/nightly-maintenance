@@ -72,4 +72,7 @@ close_chrome
 sleep 2
 if check_busy; then log "reboot skipped"; exit 0; fi
 log "rebooting"
-sudo -n systemctl reboot --check-inhibitors=yes
+# --check-inhibitors=no: check_busy above already covers block inhibitors and
+# terminal programs. With "yes", systemctl also refuses whenever any other
+# session is open, and the desktop's own autologin session always is.
+sudo -n systemctl reboot --check-inhibitors=no
