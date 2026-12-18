@@ -94,8 +94,8 @@ Fedora's root (`/` and `/home`, btrfs) is LUKS2 on the SK hynix's third partitio
   - **`geeklab-reresolve.timer`** (every 2 min) re-sets the endpoint from
     `vpn.geekendzone.net` when the handshake is older than 135 s, so the tunnel follows a change
     of the house WAN.
-  - Handshake verified from the house on 2026-12-10. **The away-from-home switch (phone
-    hotspot) is still untested, on both OSes.**
+  - Handshake verified from the house on 2026-12-10. Away-from-home switch verified on
+    Windows 2026-12-18 (phone hotspot, then GeekSpot); still untested on Fedora.
   - The same private key serves Windows (`homelab-secrets/bd1-wireguard.conf`): one OS runs at
     a time, so the peer is never used twice at once.
 - firewalld: default `FedoraWorkstation` zone (`ssh`, `samba-client`, `dhcpv6-client`, plus
@@ -255,8 +255,9 @@ from Fedora with `sudo efibootmgr -n 0001 && sudo systemctl reboot` (Windows Boo
   the manager service). Scheduled task **"GeekLab VPN auto"** (SYSTEM, on every new network
   connection and at logon) runs `C:\ProgramData\GeekLab\vpn-auto.ps1` =
   `machines/bd1/geeklab-vpn-auto.ps1`: the same rules as the Fedora dispatcher. Log
-  `C:\ProgramData\GeekLab\vpn-auto.log`. `ssh bd1-win` now works away from home too, once the
-  tunnel is up (host-key alias `bd1-windows`).
+  `C:\ProgramData\GeekLab\vpn-auto.log`. `ssh bd1-win` works away from home too (LAN first,
+  then `10.0.0.15`; host-key alias `bd1-windows`). Switch tested on a phone hotspot and on
+  GeekSpot, 2026-12-18.
 - **WSL 3.0.5 + Debian 13** (`BD-1-wsl`): user `geekendzone`, passwordless sudo, systemd on,
   `.wslconfig` caps it at 8 GB with gradual memory reclaim. Inside: the dotfiles (full
   profile), Node LTS, uv, Claude Code, `agy`, `herdr` 0.9.5, the 4 core repos (`dotfiles`,
