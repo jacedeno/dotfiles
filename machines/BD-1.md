@@ -91,6 +91,14 @@ Fedora's root (`/` and `/home`, btrfs) is LUKS2 on the SK hynix's third partitio
     (SELinux denies systemd executing a `NetworkManager_dispatcher_script_t` file:
     `203/EXEC`). It now runs as `/bin/bash "$0" --wait-and-up`. Verified at the office: WiFi
     reconnected with the tunnel down, `GeekLab up` 30 s later. Backup `/root/50-geeklab-home.bak`.
+    (The copy in `machines/bd1/` only caught up with this fix on 2026-12-18.)
+    **Fix 2026-12-18:** it also waits for `timedatectl` `NTPSynchronized=yes` before bringing the
+    tunnel up; if NTP never syncs within the 4 min (a network that blocks it) it brings it up
+    anyway and logs it. Fedora had booted 6 h ahead and handshook in the 5 s before chrony
+    stepped the clock, which locked the shared peer key out on CT 104 (see "Clock" below and
+    `geeklab-infra/docs/bd1-remote-access.md`). Backup `/root/50-geeklab-home.bak-20261218`.
+    **Clock:** Fedora keeps the RTC in **UTC** (`timedatectl set-local-rtc 0`, 2026-12-18), the
+    same as Windows (`RealTimeIsUniversal=1`). Before that Fedora read the RTC as local time.
   - **`geeklab-reresolve.timer`** (every 2 min) re-sets the endpoint from
     `vpn.geekendzone.net` when the handshake is older than 135 s, so the tunnel follows a change
     of the house WAN.

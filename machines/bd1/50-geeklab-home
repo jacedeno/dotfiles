@@ -8,27 +8,42 @@
 #     network really reaches the internet (NetworkManager connectivity "full"), waiting
 #     up to 4 min so a hotel/airport login page can be passed first. With no internet it
 #     leaves the tunnel alone.
+#   - It also waits for the clock to be NTP-synchronized (2026-12-18): Fedora booted 6 h
+#     ahead (RTC in local time vs Windows' UTC), handshook in the 5 s before chrony stepped the
+#     clock, and CT 104 then dropped every later handshake from the shared key as a replay.
+#     If NTP never syncs (a network that blocks it) it brings the tunnel up anyway at 4 min.
 #   - Turned off by hand away from home, it stays off until the next network change:
 #     DHCP renewals and connectivity changes never bring it back up.
 # The wait runs detached (systemd-run), so it never holds up NetworkManager's dispatcher.
+# It runs as /bin/bash "$0": SELinux denies systemd executing a dispatcher script directly
+# (seen 2026-12-14, the tunnel stayed down at the office).
 # Logs: journalctl -t geeklab-home
 IFACE=$1; ACTION=$2
 HOME_NET=${GEEKLAB_HOME_NET:-192.168.68.}
 
 at_home() { ip -4 -o addr show | grep -v ' GeekLab ' | grep -q "inet ${HOME_NET}"; }
 tunnel_up() { nmcli -t -f NAME con show --active | grep -qx GeekLab; }
+ntp_synced() { [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ]; }
 
 if [ "$IFACE" = --wait-and-up ]; then
+  online=no
   for _ in $(seq 24); do                       # 24 x 10 s = 4 min
     at_home && exit 0
     tunnel_up && exit 0
     if [ "$(nmcli networking connectivity check)" = full ]; then
-      nmcli con up GeekLab >/dev/null && logger -t geeklab-home "away, internet ok: GeekLab up"
-      exit 0
+      online=yes
+      if ntp_synced; then
+        nmcli con up GeekLab >/dev/null && logger -t geeklab-home "away, internet and clock ok: GeekLab up"
+        exit 0
+      fi
     fi
     sleep 10
   done
-  logger -t geeklab-home "away: no internet after 4 min, GeekLab left off"
+  if [ "$online" = yes ]; then
+    nmcli con up GeekLab >/dev/null && logger -t geeklab-home "away: clock never NTP-synced in 4 min, GeekLab up anyway ($(date -Is))"
+  else
+    logger -t geeklab-home "away: no internet after 4 min, GeekLab left off"
+  fi
   exit 0
 fi
 
@@ -38,6 +53,6 @@ case "$ACTION" in up|down|dhcp4-change|connectivity-change) ;; *) exit 0;; esac
 if at_home; then
   tunnel_up && { nmcli con down GeekLab >/dev/null; logger -t geeklab-home "house LAN: GeekLab down"; }
 elif [ "$ACTION" = up ] && ip route show default | grep -q . && ! tunnel_up; then
-  systemd-run --quiet --no-block --collect --unit="geeklab-home-wait-$$" "$0" --wait-and-up
+  systemd-run --quiet --no-block --collect --unit="geeklab-home-wait-$$" /bin/bash "$0" --wait-and-up
 fi
 exit 0
