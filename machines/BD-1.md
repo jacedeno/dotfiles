@@ -115,6 +115,19 @@ Fedora's root (`/` and `/home`, btrfs) is LUKS2 on the SK hynix's third partitio
   GeekForge's key in `administrators_authorized_keys`, network profile Private. **Jose keeps it on** so the laptop can be driven over SSH in either
   OS. From GeekForge: `ssh bd1` (Fedora) and `ssh bd1-win` (Windows), with separate host-key
   aliases because both answer on `.64`.
+- **2026-12-17, Windows SSH outside the house (in progress):** inbound rule **"SSH from GeekLab"**
+  (TCP 22, every profile, remote `192.168.68.0/24, 192.168.30.0/24, 10.0.0.0/24, 192.168.8.1`), added
+  by Jose because a new network is Public and the OpenSSH rule only covers Private. The `GeekLab`
+  tunnel had never handshaken from Windows (the server saw nothing even from the office), so its
+  config was replaced with `homelab-secrets/bd1-wireguard.conf` (copy kept in
+  `C:\ProgramData\GeekLab\`, SYSTEM and Administrators only). A test task `GeekLabTunnelTest`
+  (SYSTEM) is still registered. **At home the tunnel must be off:** it claims `192.168.68.0/24`, so
+  replies to GeekForge leave through it and SSH on `.64` times out after the TCP handshake.
+  Pending: a SYSTEM task that switches the tunnel by network (off on `192.168.68.x`, on elsewhere),
+  as the Fedora dispatcher does, then remove `GeekLabTunnelTest` and test away from home.
+- **Windows sshd and retries:** a burst of failed connection attempts fills sshd's unauthenticated
+  slots (`MaxStartups`); new connections then time out "during banner exchange" for about two
+  minutes. Wait, then connect once, and reuse one connection (`ControlMaster`).
 
 ## herdr
 
