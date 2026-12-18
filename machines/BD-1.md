@@ -191,6 +191,16 @@ Apps Menu, Places Menu and Background Logo ship with Fedora.
   Those files were restored from the previous capture before committing.
 - **C2-B5's `ssh-config` names `~/.ssh/id_ed25519_github`.** On BD-1 that file is a symlink to
   `id_ed25519`, so the shared config needs no fork.
+- **The 2026-12-10 capture from C2-B5 reverted `ssh-config`'s GitHub-over-443 block**
+  (`7358e55`, 2026-10-20), because C2-B5's own `~/.ssh/config` never had it. On GeekSpot's LTE
+  `git` over SSH hung again at `expecting SSH2_MSG_KEX_ECDH_REPLY`: large TCP segments to
+  `github.com:22` are dropped with no ICMP, and OpenSSH's default `mlkem768` key exchange sends
+  one first (diagnosed 2026-12-18: port 22 hung 5/5, a small KEX or a 1400 MTU route passed).
+  Restored on 2026-12-18 (`HostName ssh.github.com`, `Port 443`, `HostKeyAlias github.com`).
+  **Re-check this block after every capture from C2-B5.**
+- **`net.ipv4.tcp_mtu_probing = 1`** (`/etc/sysctl.d/90-tcp-mtu-probing.conf`, 2026-12-18):
+  the kernel recovers from such PMTU black holes on any host, at a ~5 s cost on the first
+  stalled segment. BD-1 only; C2-B5 is wired at home and does not need it.
 - `restore.sh` does not change the login shell: `sudo usermod -s /usr/bin/zsh geekendzone`.
   The groups `docker`, `dialout` and `video` were added to match C2-B5.
 
