@@ -319,9 +319,11 @@ The SAP Chrome kept running through it (its key was already loaded). Answers:
 `keyring-unlocked`, `keyring-already-unlocked`, `keyring-failed`; `status` output unchanged.
 The script is versioned in `dotfiles/bin/rpi-session-gate` (backup of the previous version:
 `~/.local/bin/rpi-session-gate.bak-20261221`). Only BD-1's launcher sends the password (from
-`homelab-secrets/t470-login.env`); the lab Pi does not have it. **Status:** the sequence was
-verified by hand on 2026-12-21 (keyring locked → unlocked → RDP `/auth-only` SUCCESS); the
-scripted version is deployed but its end-to-end run (lock, then the launcher) is still to do.
+`homelab-secrets/t470-login.env`); the lab Pi does not have it. **Verified end to end on
+2026-12-21:** keyring locked (RDP refused) → `unlock-keyring` from BD-1's restricted key →
+`keyring-unlocked` in 5 s → RDP `/auth-only` SUCCESS, no helper left behind, SAP Chrome still
+up. The same gate serves C2-B5, which runs gnome-keyring instead of oo7 (D-Bus path, see
+`geeklab-infra/docs/c2b5-remote-desktop.md`).
 Detail:
 `geeklab-infra/docs/rpi-lab-thin-client.md`. Rotate the password with
 `grdctl rdp set-credentials cedenoj '<new>'` (needs `XDG_RUNTIME_DIR` and the session bus over

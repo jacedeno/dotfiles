@@ -11,6 +11,10 @@
 # restarted (stop, helper, start), then gnome-remote-desktop too: it keeps a handle on the old
 # daemon and fails with "The name is not activatable" until restarted. Clients that already
 # hold their secrets (Chrome's key) are unaffected; verified with the SAP Chrome running.
+# That is the oo7 path (the T470, a fresh F45). C2-B5, upgraded from F44, still runs
+# gnome-keyring-daemon, which ignores --unlock and --replace while it runs; there the password
+# goes over D-Bus to UnlockWithMasterPassword (the call Seahorse uses), with no restart at all.
+# The gate picks the path from whichever process owns org.freedesktop.secrets.
 # GDM autologin never unlocks the login keyring, and GNOME Remote Desktop keeps its RDP
 # credentials there, so after a reboot RDP refuses every client ("Credentials are not set")
 # until this runs. The password is never logged and never on a command line.
@@ -19,6 +23,27 @@
 # dotfiles/bin/rpi-session-gate. Doc: geeklab-infra/docs/rpi-lab-thin-client.md.
 set -u
 cmd="${SSH_ORIGINAL_COMMAND:-}"
+
+secrets_owner() {
+  busctl --user status org.freedesktop.secrets 2>/dev/null | sed -n 's/^Comm=//p'
+}
+
+# gnome-keyring: unlock the login collection with the password on stdin (Seahorse's call).
+gkr_unlock() {
+  python3 -I -c '
+import sys
+from gi.repository import Gio, GLib
+pw = sys.stdin.buffer.read()
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+svc, path = "org.freedesktop.secrets", "/org/freedesktop/secrets"
+session = bus.call_sync(svc, path, "org.freedesktop.Secret.Service", "OpenSession",
+    GLib.Variant("(sv)", ("plain", GLib.Variant("s", ""))), GLib.VariantType("(vo)"),
+    Gio.DBusCallFlags.NONE, -1, None).unpack()[1]
+bus.call_sync(svc, path, "org.gnome.keyring.InternalUnsupportedGuiltRiddenInterface",
+    "UnlockWithMasterPassword", GLib.Variant("(o(oayays))",
+    ("/org/freedesktop/secrets/collection/login", (session, b"", pw, "text/plain"))),
+    None, Gio.DBusCallFlags.NONE, -1, None)'
+}
 
 keyring_locked() {
   busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login \
@@ -32,6 +57,11 @@ if [ "$cmd" = unlock-keyring ]; then
     echo keyring-already-unlocked
   elif [ -z "$pass" ]; then
     echo keyring-failed; logger -t rpi-session-gate "unlock-keyring: no password on stdin"; exit 1
+  elif [ "$(secrets_owner)" = gnome-keyring-d ]; then
+    printf '%s' "$pass" | gkr_unlock >/dev/null 2>&1
+    for _ in 1 2 3; do [ "$(keyring_locked)" = false ] && break; sleep 1; done
+    if [ "$(keyring_locked)" = false ]; then echo keyring-unlocked
+    else echo keyring-failed; logger -t rpi-session-gate "unlock-keyring: gnome-keyring still locked"; exit 1; fi
   else
     systemctl --user stop oo7-daemon.service
     ( printf '%s' "$pass" | timeout 20 /usr/libexec/oo7-daemon-login >/dev/null 2>&1 ) &
