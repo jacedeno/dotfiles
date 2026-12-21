@@ -201,6 +201,14 @@ Apps Menu, Places Menu and Background Logo ship with Fedora.
 - **`net.ipv4.tcp_mtu_probing = 1`** (`/etc/sysctl.d/90-tcp-mtu-probing.conf`, 2026-12-18):
   the kernel recovers from such PMTU black holes on any host, at a ~5 s cost on the first
   stalled segment. BD-1 only; C2-B5 is wired at home and does not need it.
+- **`dnf` run as the user printed `>>> repomd.xml GPG signature verification error: Signing key
+  not found`** (seen 2026-12-21, e.g. under `dnf needs-restarting`). Cosmetic: the Claude Desktop
+  unofficial repo (`/etc/yum.repos.d/claude-desktop-unofficial.repo`) is the only one with
+  `repo_gpgcheck=1`, and unprivileged dnf keeps its own cache and key store, where that key had
+  never been imported; it cannot ask, so it declines. Root, which installs and updates, already
+  trusted it. Fixed by `dnf -y makecache` as the user, after checking the fingerprint matched
+  root's RPM key `87494CF73ACC0F23AA9557B86E29E413B912E0F1`. Expect the same on any restored
+  host that adds this repo.
 - `restore.sh` does not change the login shell: `sudo usermod -s /usr/bin/zsh geekendzone`.
   The groups `docker`, `dialout` and `video` were added to match C2-B5.
 
