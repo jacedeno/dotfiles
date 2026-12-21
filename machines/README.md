@@ -12,6 +12,7 @@ Nothing here is installed or symlinked by `install.sh`. It is documentation.
 | `gimble` | [gimble.md](gimble.md) | **Santi's laptop**: Google "Gimble" Chromebook reflashed with MrChromebox, running Fedora — Alacritty + herdr as GNOME's default terminal |
 | `BD-1` | [BD-1.md](BD-1.md) | **Jose's laptop** (IdeaPad Slim 5 Ultra, from 2026-12-10): Fedora 45 built as a C2-B5 mimic, LUKS + TPM unlock, Windows 11 on a second disk |
 | `ThinkPadT470` | [ThinkPadT470.md](ThinkPadT470.md) | Personal work laptop, Fedora — WezTerm → Alacritty + herdr terminal swap |
+| `GalaxyS25Ultra` | [GalaxyS25Ultra.md](GalaxyS25Ultra.md) | **Jose's phone** (`SM-S938U`, Android / One UI): OLED GeekendZone style, 3-page Home Screen & 16-folder App Drawer layout, app defaults, Immich/storage rules, `adb`/`scrcpy` notes |
 
 ## When to add a machine here
 
