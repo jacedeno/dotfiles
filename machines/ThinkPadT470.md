@@ -248,8 +248,10 @@ the office, on GeekSpot's WiFi, next to the sniffer and the bench units.
 - **Screen blank / lock on AC (2026-12-18):** raised from 30 min to **90 min** (`5400 s`) via
   `~/.config/systemd/user/ac-idle-delay.service.d/override.conf` (`AC_DELAY=5400`), so RDP
   stays open longer while the lid is closed (battery stays 5 min).
-- **On battery nothing changed:** idle and the lid still suspend it, so it has
-  to stay plugged in to be reachable.
+- **On battery it suspends after 4 h idle** (2026-12-21, was 15 min):
+  `sleep-inactive-battery-timeout` is `14400` for `cedenoj`. Closing the lid on
+  battery still suspends it at once, and while suspended it is unreachable and
+  the SAP jobs do not run.
 
 ### Nightly update, clean and reboot (2026-12-14)
 
