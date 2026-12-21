@@ -14,11 +14,34 @@
 # Nothing runs on battery: an update/reboot there could drain it mid-upgrade.
 # A host with no AC supply (a desktop) counts as on mains.
 #
+# Per-host reboot policy (2026-12-21): ~/.config/nightly-maintenance.conf may set
+#   REBOOT=needed   reboot only when `dnf needs-restarting` says core libraries or
+#                   services changed (fail-safe: any other answer reboots)
+#   REBOOT=always   the default, also with no file
+# The T470 uses `needed`: with GDM autologin its oo7 login keyring stays locked after
+# a reboot, so GNOME Remote Desktop cannot read its credentials and refuses RDP
+# ("Credentials are not set") until someone logs in at the desk.
+#
 #   nightly-maintenance           full run
 #   nightly-maintenance --check   only report whether the reboot would happen
 set -u
 
 log() { echo "[nightly] $*"; }
+
+REBOOT=always
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/nightly-maintenance.conf
+# shellcheck source=/dev/null
+[[ -r $CONF ]] && . "$CONF"
+
+# True when a reboot is due under the host's policy.
+reboot_due() {
+  [[ $REBOOT == needed ]] || return 0
+  local out; out=$(dnf needs-restarting 2>&1)
+  if grep -q 'Reboot should not be necessary' <<<"$out"; then
+    log "REBOOT=needed: dnf says no reboot is necessary"; return 1
+  fi
+  log "REBOOT=needed: reboot required (dnf: $(tail -n 1 <<<"$out"))"; return 0
+}
 
 on_ac() {
   local ac=/sys/class/power_supply/AC/online
@@ -58,7 +81,10 @@ close_chrome() {
 }
 
 if [[ ${1:-} == --check ]]; then
-  if check_busy; then log "would SKIP the reboot"; else log "would reboot"; fi
+  log "reboot policy: REBOOT=$REBOOT"
+  if ! reboot_due; then log "would SKIP the reboot (not needed)"
+  elif check_busy; then log "would SKIP the reboot"
+  else log "would reboot"; fi
   exit 0
 fi
 
@@ -66,6 +92,8 @@ if ! on_ac; then log "on battery — skipping update, clean and reboot"; exit 0;
 
 log "update"; zsh -i -c 'update' </dev/null; log "update exit $?"
 log "clean";  zsh -i -c 'clean'  </dev/null; log "clean exit $?"
+
+if ! reboot_due; then log "reboot skipped (not needed)"; exit 0; fi
 
 if check_busy; then log "reboot skipped"; exit 0; fi
 close_chrome

@@ -265,8 +265,20 @@ running**, and Chrome windows may be closed.
 - **Chrome is closed** with SIGTERM (session saved; SIGKILL after 30 s) right before the reboot.
 - **On battery nothing runs.** The timer is not `Persistent`, so a 02:00 missed while
   suspended does not fire (and reboot) at wake-up.
-- Autologin (`/etc/gdm/custom.conf`) brings the GNOME session back, so the RDP launcher keeps
-  working; `gh` keeps its login because its token is in `~/.config/gh/hosts.yml`.
+- Autologin (`/etc/gdm/custom.conf`) brings the GNOME session back, but **not RDP**: autologin
+  never unlocks the oo7 login keyring, so GNOME Remote Desktop cannot read its credentials
+  (`grdctl status --show-credentials` shows `Username: (null)`) and refuses every client with
+  `[RDP] Couldn't initialize session: Credentials are not set`; the client only sees
+  `ERRCONNECT_CONNECT_TRANSPORT_FAILED`. The screen-unlock gate does not unlock the keyring.
+  Found 2026-12-20/21, after the reboots that started on 12-14. `gh` keeps its login because
+  its token is in `~/.config/gh/hosts.yml`.
+- **So the T470 reboots only when needed (2026-12-21, Jose's choice):**
+  `~/.config/nightly-maintenance.conf` holds `REBOOT=needed`, and the script reboots only when
+  `dnf needs-restarting` does not answer "Reboot should not be necessary" (kernel, glibc,
+  systemd and the like). Update and clean still run every night. After such a reboot, RDP
+  stays down until someone logs in at the desk; SSH (`ssh t470` from GeekForge) still works.
+  The rejected alternative was a password-less keyring: this disk is not encrypted and the
+  laptop stays at the office. C2-B5 has no conf file, so it keeps rebooting every night.
 - **Versioned in dotfiles** (`bin/nightly-maintenance`, `systemd/user/nightly-maintenance.{service,timer}`,
   shared with C2-B5 since the same day); `install.sh` symlinks them into `~/.local/bin` and
   `~/.config/systemd/user` and enables the timer, only on `ThinkPadT470` and `C2-B5`. The service
