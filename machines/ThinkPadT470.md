@@ -275,8 +275,9 @@ running**, and Chrome windows may be closed.
 - **So the T470 reboots only when needed (2026-12-21, Jose's choice):**
   `~/.config/nightly-maintenance.conf` holds `REBOOT=needed`, and the script reboots only when
   `dnf needs-restarting` does not answer "Reboot should not be necessary" (kernel, glibc,
-  systemd and the like). Update and clean still run every night. After such a reboot, RDP
-  stays down until someone logs in at the desk; SSH (`ssh t470` from GeekForge) still works.
+  systemd and the like). Update and clean still run every night. After such a reboot, BD-1's
+  launcher unlocks the keyring over SSH (see "Keyring unlock over SSH" below); from the lab Pi
+  RDP stays down until someone logs in at the desk. SSH (`ssh t470` from GeekForge) still works.
   The rejected alternative was a password-less keyring: this disk is not encrypted and the
   laptop stays at the office. C2-B5 has no conf file, so it keeps rebooting every night.
 - **Versioned in dotfiles** (`bin/nightly-maintenance`, `systemd/user/nightly-maintenance.{service,timer}`,
@@ -304,7 +305,24 @@ lab RPi's "T470" icon.
 GNOME refuses to share a locked screen, so the Pi first unlocks it through
 `~/.local/bin/rpi-session-gate`, the forced command of its key in `~/.ssh/authorized_keys`
 (`restrict`, `from="192.168.68.74"`, only `status`, `unlock`, `lock`), and locks it again when
-the session ends. While connected, the screen here shows the session. Detail:
+the session ends. While connected, the screen here shows the session.
+
+**Keyring unlock over SSH (2026-12-21).** The gate also takes `unlock-keyring`, which reads
+the login password on stdin and unlocks the oo7 login keyring that GDM autologin leaves locked
+(see the nightly-maintenance section: RDP refuses everyone until it is unlocked). How it works,
+found by trial: piping the password to `/usr/libexec/oo7-daemon-login` while `oo7-daemon` runs
+just hangs; it has to hold the password while the daemon **starts**, so the gate stops
+`oo7-daemon`, starts the helper in the background, starts the daemon (journal: `Unlocked
+keyring 'login'`), then restarts `gnome-remote-desktop`, which otherwise keeps a handle on the
+old daemon and fails with `Couldn't retrieve RDP credentials: The name is not activatable`.
+The SAP Chrome kept running through it (its key was already loaded). Answers:
+`keyring-unlocked`, `keyring-already-unlocked`, `keyring-failed`; `status` output unchanged.
+The script is versioned in `dotfiles/bin/rpi-session-gate` (backup of the previous version:
+`~/.local/bin/rpi-session-gate.bak-20261221`). Only BD-1's launcher sends the password (from
+`homelab-secrets/t470-login.env`); the lab Pi does not have it. **Status:** the sequence was
+verified by hand on 2026-12-21 (keyring locked → unlocked → RDP `/auth-only` SUCCESS); the
+scripted version is deployed but its end-to-end run (lock, then the launcher) is still to do.
+Detail:
 `geeklab-infra/docs/rpi-lab-thin-client.md`. Rotate the password with
 `grdctl rdp set-credentials cedenoj '<new>'` (needs `XDG_RUNTIME_DIR` and the session bus over
 SSH), then update `homelab-secrets/t470-rdp.env` and the Pi's `/etc/t470-rdp.env`.

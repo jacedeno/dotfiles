@@ -1,0 +1,93 @@
+#!/bin/bash
+# t470-connect: emergency remote desktop of the ThinkPad T470 (office, over WireGuard and
+# GeekSpot's LTE) on BD-1, from the "T470" launcher (2026-12-11). Same design as the lab RPi's.
+# 1. Waits for its RDP port (no wake-up: it never suspends on AC, and WoL cannot cross the VPN).
+# 2. Unlocks its login keyring (T470_LOGIN_PASS), then its screen if it is locked: SSH key ~/.ssh/t470_unlock, which can run nothing on the
+#    T470 but rpi-session-gate (status, unlock, lock).
+# 3. Runs FreeRDP (SDL client) full screen: a mirror of the T470's screen, scaled. Ctrl+Alt+D
+#    disconnects (~/.config/freerdp/sdl-freerdp.json). /network:auto, since the link is LTE.
+# 4. When the session ends, locks the T470 again if this script was the one that unlocked it.
+# A watchdog kills the client if its RDP connection is gone. Same design as c2b5-connect.
+# Target and credentials: /etc/t470-rdp.env (from homelab-secrets/t470-rdp.env).
+set -u
+. /etc/t470-rdp.env
+LOG="$HOME/.cache/t470-connect.log"; mkdir -p "$HOME/.cache"
+RUN="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+ARGS="$RUN/t470-connect.args"
+DROPPED="$RUN/t470-connect.dropped"
+UNLOCK_KEY="$HOME/.ssh/t470_unlock"
+# The SDL client's Wayland backend shows only a black screen on the Pi; X11 through Xwayland works.
+export SDL_VIDEO_DRIVER=x11
+
+log() { echo "=== $(date -Is) $*" >>"$LOG"; }
+say() { notify-send -a T470 -t "${2:-4000}" "T470" "$1" 2>/dev/null || true; log "say: $1"; }
+
+exec 9>"$RUN/t470-connect.lock"
+flock -n 9 || { say "Already connecting or connected."; exit 0; }
+
+wait_rdp() {
+  for _ in $(seq 1 30); do
+    timeout 2 bash -c "</dev/tcp/$T470_RDP_HOST/$T470_RDP_PORT" 2>/dev/null && return 0
+    sleep 1
+  done
+  return 1
+}
+
+gate() {
+  [ -f "$UNLOCK_KEY" ] || return 0
+  ssh -n -o BatchMode=yes -o ConnectTimeout=10 t470-unlock "$1" 2>>"$LOG"
+}
+
+rdp_up() {
+  ss -Htn state established | awk -v p="$T470_RDP_HOST:$T470_RDP_PORT" '$4 == p {f=1} END {exit !f}'
+}
+
+watchdog() {
+  local misses=0 uid; uid=$(id -u)
+  sleep 15
+  while pgrep -u "$uid" -f "args-from:$ARGS" >/dev/null; do
+    if rdp_up; then misses=0; else misses=$((misses + 1)); fi
+    if [ "$misses" -ge 5 ]; then
+      log "watchdog: no RDP connection, stopping the client"
+      : >"$DROPPED"
+      pkill -KILL -u "$uid" -f "args-from:$ARGS"
+      return
+    fi
+    sleep 2
+  done
+}
+
+say "Connecting to the T470..."
+if ! wait_rdp; then
+  say "The T470 does not answer on $T470_RDP_HOST:$T470_RDP_PORT (off, on battery and asleep, or its VPN is down). Try: ssh t470" 12000
+  exit 1
+fi
+# Unlock the T470's login keyring first (2026-12-21): GDM autologin leaves it locked after a
+# reboot, and GNOME Remote Desktop keeps its RDP credentials there, so it refuses every client
+# ("Credentials are not set"). Needs T470_LOGIN_PASS in /etc/t470-rdp.env; sent on stdin only.
+if [ -n "${T470_LOGIN_PASS:-}" ] && [ -f "$UNLOCK_KEY" ]; then
+  k=$(printf '%s\n' "$T470_LOGIN_PASS" | ssh -o BatchMode=yes -o ConnectTimeout=10 t470-unlock unlock-keyring 2>>"$LOG")
+  log "gate unlock-keyring: ${k:-failed}"
+  [ "$k" = keyring-unlocked ] && sleep 2
+fi
+g=$(gate unlock); log "gate unlock: ${g:-failed}"
+[ "$g" = unlocked ] && sleep 2
+
+( umask 077; printf '%s\n' "/v:$T470_RDP_HOST:$T470_RDP_PORT" "/u:$T470_RDP_USER" "/p:$T470_RDP_PASS" \
+    "/cert:fingerprint:sha256:$T470_RDP_CERT_SHA256" /f /smart-sizing /network:auto /gfx \
+    /sound:sys:alsa +clipboard > "$ARGS" )
+rm -f "$DROPPED"
+start=$(date +%s)
+log connect
+watchdog & wpid=$!
+sdl-freerdp "/args-from:$ARGS" >>"$LOG" 2>&1
+rc=$?
+kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null
+rm -f "$ARGS"
+secs=$(( $(date +%s) - start ))
+log "exit $rc after ${secs}s"
+if [ "$g" = unlocked ]; then l=$(gate lock); log "gate lock: ${l:-failed}"; fi
+tail -n 2000 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+if [ "$secs" -lt 20 ] || [ -f "$DROPPED" ]; then
+  say "The session did not start, or it was dropped. Check it over SSH: ssh t470" 10000
+fi

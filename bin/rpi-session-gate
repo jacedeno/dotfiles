@@ -1,0 +1,65 @@
+#!/bin/bash
+# rpi-session-gate: forced command of the remote-desktop launchers' SSH keys (2026-12-07).
+# The lab RPi and BD-1 call it to unlock this machine's graphical session right before they
+# connect over RDP (GNOME refuses to share a locked screen), and to lock it again when the
+# session ends. Only "status", "unlock", "lock" and "unlock-keyring" are accepted.
+#
+# unlock-keyring (2026-12-21): reads the login password on stdin and unlocks the oo7 login
+# keyring the way a password login does: /usr/libexec/oo7-daemon-login holds the password
+# while oo7-daemon starts, and the daemon unlocks 'login' with it at startup. Piping the
+# password to the helper while the daemon is already running just hangs, so the daemon is
+# restarted (stop, helper, start), then gnome-remote-desktop too: it keeps a handle on the old
+# daemon and fails with "The name is not activatable" until restarted. Clients that already
+# hold their secrets (Chrome's key) are unaffected; verified with the SAP Chrome running.
+# GDM autologin never unlocks the login keyring, and GNOME Remote Desktop keeps its RDP
+# credentials there, so after a reboot RDP refuses every client ("Credentials are not set")
+# until this runs. The password is never logged and never on a command line.
+#
+# Keys: homelab-secrets/t470-rpi-unlock.key, bd1-t470-unlock.key. Versioned in
+# dotfiles/bin/rpi-session-gate. Doc: geeklab-infra/docs/rpi-lab-thin-client.md.
+set -u
+cmd="${SSH_ORIGINAL_COMMAND:-}"
+
+keyring_locked() {
+  busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login \
+    org.freedesktop.Secret.Collection Locked 2>/dev/null | awk '{print $2}'
+}
+
+if [ "$cmd" = unlock-keyring ]; then
+  IFS= read -r -s -n 1024 pass || true
+  before=$(keyring_locked)
+  if [ "$before" = false ]; then
+    echo keyring-already-unlocked
+  elif [ -z "$pass" ]; then
+    echo keyring-failed; logger -t rpi-session-gate "unlock-keyring: no password on stdin"; exit 1
+  else
+    systemctl --user stop oo7-daemon.service
+    ( printf '%s' "$pass" | timeout 20 /usr/libexec/oo7-daemon-login >/dev/null 2>&1 ) &
+    helper=$!
+    sleep 0.5
+    systemctl --user start oo7-daemon.service
+    wait "$helper" 2>/dev/null
+    for _ in 1 2 3 4 5; do [ "$(keyring_locked)" = false ] && break; sleep 1; done
+    systemctl --user restart gnome-remote-desktop.service; sleep 3
+    if [ "$(keyring_locked)" = false ]; then echo keyring-unlocked
+    else echo keyring-failed; logger -t rpi-session-gate "unlock-keyring: still locked"; exit 1; fi
+  fi
+  unset pass
+  logger -t rpi-session-gate "unlock-keyring (was locked=${before:-unknown})"
+  exit 0
+fi
+
+sid=$(loginctl show-user "$USER" -p Display --value 2>/dev/null)
+if [ -z "$sid" ]; then
+  echo "no-session"; logger -t rpi-session-gate "$cmd: no graphical session"; exit 1
+fi
+locked=$(loginctl show-session "$sid" -p LockedHint --value)
+case "$cmd" in
+  status) echo "locked=$locked" ;;
+  unlock)
+    if [ "$locked" = yes ]; then loginctl unlock-session "$sid" && echo unlocked
+    else echo already-unlocked; fi ;;
+  lock) loginctl lock-session "$sid" && echo locked ;;
+  *) echo refused; logger -t rpi-session-gate "refused: $cmd"; exit 2 ;;
+esac
+logger -t rpi-session-gate "$cmd (session $sid, was locked=$locked)"
