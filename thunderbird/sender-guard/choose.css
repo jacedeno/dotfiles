@@ -1,0 +1,9 @@
+:root { color-scheme: light dark; }
+body { font: 15px system-ui, sans-serif; margin: 20px; }
+h1 { font-size: 18px; margin: 0 0 4px; }
+#subject { margin: 0 0 16px; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button { display: block; width: 100%; box-sizing: border-box; padding: 10px 14px; margin: 0 0 10px; font: inherit; text-align: left; border: 1px solid GrayText; border-radius: 6px; cursor: pointer; }
+button:hover, button:focus-visible { outline: 2px solid Highlight; }
+#identities strong { display: block; }
+#identities span { font-size: 13px; opacity: 0.75; }
+#cancel { text-align: center; }
