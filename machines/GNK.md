@@ -36,11 +36,16 @@ and a browser, so everything else from the LXQt task went.
   `task-lxqt-desktop` and `task-desktop` was marked manual, because purging `qps` drags
   those metapackages out and autoremove would then take the whole desktop.
 - **Added:** Google Chrome (Google's apt repo, `/etc/apt/sources.list.d/google-chrome.sources`),
-  Alacritty 0.15 (Debian), FiraCode Nerd Font (`~/.local/share/fonts/FiraCode`).
+  **herdr-app** (Herdr desktop, the main terminal), Alacritty 0.15 (Debian), FiraCode Nerd Font
+  (`~/.local/share/fonts/FiraCode`).
+- **One plain terminal only (Jose, 2026-12-22):** herdr-app is what he uses; Alacritty + herdr
+  stays only as the system terminal (`x-terminal-emulator`, "open terminal here"). qterminal
+  and xterm were purged; `lxqt-core` went with qterminal, so its dependencies were marked
+  manual first.
 - **Defaults:** browser `google-chrome.desktop` (`xdg-settings`), `x-terminal-emulator` →
   Alacritty, LXQt session `TERM=alacritty` and `BROWSER=google-chrome`, PCManFM-Qt's
   terminal Alacritty.
-- **Panel launchers:** Chrome, Alacritty, File Manager, C2-B5, T470.
+- **Panel launchers:** Chrome, Herdr (herdr-app), File Manager, C2-B5, T470.
 - **Wallpaper:** `~/.local/share/backgrounds/geekendzone-1920x1080.png`, mode `zoom`. A 16:9
   crop of the T470's 3440x1440 GeekendZone wallpaper, logo shrunk onto black so the wordmark
   clears the 32 px bottom panel of the 1920x1080 lab monitor.
@@ -58,3 +63,15 @@ and a browser, so everything else from the LXQt task went.
   when launched from the panel. Same fix as GeekForge's `/usr/local/bin/herdr`.
 - Tools from `~/.local/bin` (oh-my-posh, yazi) resolve inside herdr's zsh panes, not in a
   bare `ssh gnk 'cmd'`.
+
+## herdr-app (Herdr desktop)
+
+- **0.1.21, with herdr-core (`hc`) 0.1.23, copied from C2-B5** on 2026-12-22 (same as BD-1 and
+  the T470): `~/.local/share/herdr-app/`, `~/.local/bin/herdr-core` (+ `hc`, `herdr-app`
+  links), the menu entry `~/.local/share/applications/herdr-app.desktop` and its icon in
+  `~/.local/share/icons/hicolor/scalable/apps/`. `herdr-app-config` applied
+  (`dotfiles/docs/herdr-app.md`). Starting it turned on linger, so herdr-core outlives the login.
+- **GPU:** herdr-app renders with Vulkan. `mesa-vulkan-drivers` was added; `vulkaninfo` shows
+  the HD Graphics 610 (KBL GT1) on Mesa's ANV driver, Vulkan 1.4.
+- `herdr-core`, `hc` and `herdr-app` are also linked into `/usr/local/bin`, for the same PATH
+  reason as `herdr` above.
