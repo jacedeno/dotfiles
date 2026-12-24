@@ -75,3 +75,26 @@ and a browser, so everything else from the LXQt task went.
   the HD Graphics 610 (KBL GT1) on Mesa's ANV driver, Vulkan 1.4.
 - `herdr-core`, `hc` and `herdr-app` are also linked into `/usr/local/bin`, for the same PATH
   reason as `herdr` above.
+
+## GeekForge from Herdr, like BD-1 (2026-12-23)
+
+- **GeekForge is saved as machine `geekforge` in both lists**, the app's (`hc machine ls`) and the
+  TUI's (`herdr machine list`). They show different sessions: the app only shows herdr-core
+  terminals. The sessions of `herdr.service` (the ones `term.geekendzone.net` shows) are reached
+  with `herdr` in Alacritty, or by running `herdr` in a GeekForge terminal inside the app.
+- **Key:** `~/.ssh/id_ed25519` (`geekendzone@GNK`), no passphrase. GeekForge's `authorized_keys`
+  accepts it with `from="192.168.68.75"` only. GNK logs in to the desktop without a password, so
+  whoever sits at it reaches GeekForge: Jose's choice. To revoke it, delete that line.
+
+## FreeCAD and agents (2026-12-23)
+
+- **FreeCAD 1.0.0** from Debian (`apt install freecad`, 212 packages, about 2 GB). A small box part
+  with fillets built in 0.15 s; the open window uses about 320 MB. For small parts only: design and slicing
+  stay on C2-B5. Files saved by a newer FreeCAD may not open cleanly in 1.0.0.
+- **`claude` 2.1.358 and `agy` 1.6.4**, official installers, in `~/.local/bin`. `claude-yolo` and
+  `agy-yolo` are the dotfiles aliases. Both need Jose's sign-in on first start. No skills or MCP
+  servers installed.
+- herdr integration `claude` (v11) installed. `antigravity-cli` needs `~/.gemini/config`, so run
+  `herdr integration install antigravity-cli` after the first `agy` start.
+- **Trap:** agy's installer appends a PATH line to `~/.zshrc`, which is the dotfiles repo's file.
+  Reverted with `git checkout -- zsh/.zshrc`; the repo already sets that PATH.
