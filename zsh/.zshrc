@@ -356,6 +356,36 @@ wake-c2b5() {
   return 1
 }
 
+# Wake GNK (Chromebox in Sam's room, 192.168.68.0/24) with Wake-on-LAN and wait for SSH.
+# The magic packet is a broadcast, so off that LAN it is sent from GeekForge.
+# Usage: wake-gnk && ssh gnk
+wake-gnk() {
+  local host=192.168.68.75 i
+  local send='import socket
+s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
+s.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1)
+for _ in range(3): s.sendto(bytes([255]*6)+bytes.fromhex("040e3ca0be96")*16,("192.168.68.255",9))'
+  if ping -c1 -W2 "$host" >/dev/null 2>&1; then
+    echo "GNK is already awake"
+    return 0
+  fi
+  if ip -4 -o addr 2>/dev/null | grep -q ' 192\.168\.68\.'; then
+    python3 -c "$send"
+  else
+    printf '%s\n' "$send" | ssh -o ConnectTimeout=8 geekforge python3 -
+  fi || { echo "wake-gnk: could not send the magic packet" >&2; return 1; }
+  echo "Magic packet sent, waiting for GNK..."
+  for i in {1..20}; do
+    if ping -c1 -W2 "$host" >/dev/null 2>&1; then
+      echo "GNK is up"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "wake-gnk: no answer after ~1 min" >&2
+  return 1
+}
+
 # --- Syntax highlighting (must load last among plugins) -----------------------------
 if [ -f "$HOME/.zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]; then
   source "$HOME/.zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"

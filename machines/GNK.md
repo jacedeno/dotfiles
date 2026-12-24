@@ -52,6 +52,23 @@ and a browser, so everything else from the LXQt task went.
 - The T470 icon used `gnome-fs-client`, which Papirus lacks (it showed a "?"); now
   `computer-laptop`, also fixed in the install payload.
 
+## Suspend and Wake-on-LAN (2026-12-24)
+
+GNK sits on the desk in Samuel's room and its fan is audible at night, so it suspends (S3).
+
+- **`idle-suspend.service`** (`geeklab-infra/chromebox/payload/idle-suspend`) suspends after 30
+  minutes without keyboard or mouse input. An open SSH session, a load above 0.5 or a `block` sleep
+  inhibitor keeps it awake. After any wake the 30 minutes start again.
+- **Wake it:** `wake-gnk && ssh gnk` (dotfiles, any host), or a key on the wired keyboard. The
+  wireless mouse is left unable to wake it, so a bump at night does nothing. The magic packet is a
+  LAN broadcast; off `192.168.68.0/24` the function sends it through GeekForge.
+- **Asleep is not off:** a failed ping or SSH to `.75` means wake it first.
+- **Keep it awake for unattended work:** `sudo systemctl stop idle-suspend` (back at the next boot
+  or with `start`).
+- Tested: SSH open blocked the suspend, idle suspended it, `wake-gnk` brought it back in seconds.
+  The keyboard wake is enabled in the kernel but nobody has pressed a key yet.
+- The sound card does not work, with or without suspend: `snd_soc_avs` finds no firmware at boot.
+
 ## Terminal: zsh + dotfiles + herdr
 
 - `~/repos/dotfiles` cloned over HTTPS and `install.sh` run (Oh My Posh, yazi, the zsh
